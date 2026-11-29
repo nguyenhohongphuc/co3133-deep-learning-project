@@ -9,7 +9,9 @@ thêm lật ngang và RandomAffine nhẹ. Đây đúng là transform image-only 
 scripts/a3_check_data_equivalence.py kiểm tra tensor ra giống hệt bản image-only.
 
 Hợp đồng:
-    load_split(split_dir) -> {"train": rows, "validation": rows, "test": rows}, rows là list[dict]
+    load_split(split_dir, *, image_root=".", images_dir=None, check_images=False)
+        -> {"train": rows, "validation": rows, "test": rows}, rows là list[dict]
+    load_labels(split_dir) -> {product_type: label} từ labels.json
     ABODataset[i] -> {"image": Tensor[3,224,224] | None, "title": str, "label": int, "item_id": str}
     TextCollator(batch) -> {"input_ids": [B,L], "attention_mask": [B,L], "labels": [B],
                             "item_id": list[str], "images": [B,3,224,224] (chỉ khi có ảnh)}
@@ -21,6 +23,8 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import itertools
+import json
 import pathlib
 
 import torch
@@ -31,7 +35,9 @@ from torchvision import transforms as T
 SPLITS = ("train", "validation", "test")
 # Số dòng của split cố định (results/a3/data/summary.json, seed 42). Khác số này nghĩa là file split đã bị đổi.
 EXPECTED_SIZES = {"train": 8501, "validation": 1063, "test": 1063}
-REQUIRED_COLUMNS = ("item_id", "title", "product_type", "image_path", "group_id", "label", "split")
+REQUIRED_COLUMNS = ("item_id", "title", "product_type", "image_id", "image_path", "group_id", "label", "split")
+# Giữa hai split không được có giá trị trùng ở các cột này (title so sánh không phân biệt hoa thường).
+LEAKAGE_COLUMNS = ("item_id", "group_id", "image_id", "image_path", "image_sha256", "pixel_sha256", "phash", "title")
 NUM_CLASSES = 12
 
 # Thông số ảnh. image_transform bên dưới viết thẳng các giá trị này (chép nguyên văn từ fusion_data.py).
@@ -75,13 +81,31 @@ def _read_csv(path: pathlib.Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def load_split(split_dir) -> dict[str, list[dict]]:
+def load_labels(split_dir) -> dict[str, int]:
+    """Đọc labels.json (product_type -> label) và kiểm tra có đúng 12 nhãn liên tục 0..11."""
+    path = pathlib.Path(split_dir) / "labels.json"
+    if not path.exists():
+        raise FileNotFoundError(f"Không thấy {path}. Lấy file split chung của nhóm.")
+    labels = json.loads(path.read_text(encoding="utf-8"))
+    if len(labels) != NUM_CLASSES or sorted(labels.values()) != list(range(NUM_CLASSES)):
+        raise ValueError(f"{path}: phải có đúng {NUM_CLASSES} nhãn liên tục 0..{NUM_CLASSES - 1}")
+    return labels
+
+
+def load_split(split_dir, *, image_root=".", images_dir=None, check_images=False) -> dict[str, list[dict]]:
     """Đọc 3 file split và kiểm tra trước khi dùng. Sai ở đâu thì raise ở đó, không bỏ qua.
 
-    Kiểm tra: đủ cột, đúng số dòng, cột split khớp tên file, nhãn nằm trong [0, 12),
-    mỗi product_type chỉ ứng với một label, và không item_id / group_id nào nằm ở 2 split.
+    Kiểm tra từng split: đủ cột, các cột bắt buộc không rỗng, đúng số dòng, cột split khớp tên file,
+    không trùng item_id trong cùng split, có đủ 12 lớp.
+    Kiểm tra nhãn: nằm trong [0, 12), mỗi product_type chỉ ứng với một label, khớp labels.json.
+    Chống leakage giữa các split theo LEAKAGE_COLUMNS (cột nào có trong CSV thì kiểm tra cột đó).
+    image_id trùng trong CÙNG một split là được phép (nhóm cố ý giữ).
+    check_images=True: kiểm tra thêm đường dẫn ảnh không trỏ ra ngoài thư mục ảnh và file có tồn tại.
+        Đường dẫn ảnh tính giống ABODataset: images_dir nếu có, không thì image_root / image_path.
+        Mặc định tắt để text-only chạy được khi chưa tải ảnh.
     """
     split_dir = pathlib.Path(split_dir)
+    labels = load_labels(split_dir)
     splits = {}
     for name in SPLITS:
         path = split_dir / f"{name}.csv"
@@ -91,11 +115,17 @@ def load_split(split_dir) -> dict[str, list[dict]]:
         missing = [c for c in REQUIRED_COLUMNS if rows and c not in rows[0]]
         if not rows or missing:
             raise ValueError(f"{path}: thiếu cột {missing or list(REQUIRED_COLUMNS)}")
+        for column in REQUIRED_COLUMNS:
+            empty = [r["item_id"] or f"dòng {i + 2}" for i, r in enumerate(rows) if not (r[column] or "").strip()]
+            if empty:
+                raise ValueError(f"{path}: cột {column} rỗng ở {len(empty)} dòng, ví dụ {empty[:3]}")
         if len(rows) != EXPECTED_SIZES[name]:
             raise ValueError(f"{path}: {len(rows)} dòng, split cố định phải có {EXPECTED_SIZES[name]}")
         wrong = {r["split"] for r in rows} - {name}
         if wrong:
             raise ValueError(f"{path}: cột split chứa {sorted(wrong)}, phải toàn là '{name}'")
+        if len({r["item_id"] for r in rows}) != len(rows):
+            raise ValueError(f"{path}: có item_id bị trùng trong cùng split")
         for r in rows:
             r["label"] = int(r["label"])
         splits[name] = rows
@@ -109,16 +139,46 @@ def load_split(split_dir) -> dict[str, list[dict]]:
             previous = label_of_type.setdefault(r["product_type"], r["label"])
             if previous != r["label"]:
                 raise ValueError(f"product_type {r['product_type']} ứng với 2 label: {previous} và {r['label']}")
+            if labels.get(r["product_type"]) != r["label"]:
+                raise ValueError(f"{name}.csv: item {r['item_id']} ({r['product_type']}) có label {r['label']}, "
+                                 f"labels.json ghi {labels.get(r['product_type'])}")
+        present = {r["label"] for r in rows}
+        if present != set(range(NUM_CLASSES)):
+            raise ValueError(f"{name}.csv: thiếu lớp {sorted(set(range(NUM_CLASSES)) - present)}")
     if len(label_of_type) != NUM_CLASSES:
         raise ValueError(f"Có {len(label_of_type)} class, cần {NUM_CLASSES}")
 
-    # Chống leakage: một item hay một group (các bản gần trùng) chỉ được nằm ở một split.
-    for column in ("item_id", "group_id"):
-        owner = {}
+    # Chống leakage: một item, group (các bản gần trùng), ảnh hay title chỉ được nằm ở một split.
+    for column in LEAKAGE_COLUMNS:
+        if not all(column in rows[0] for rows in splits.values()):
+            continue
+
+        def values(rows):
+            cleaned = ((r[column] or "").strip() for r in rows)
+            return {v.casefold() if column == "title" else v for v in cleaned if v}
+
+        for a, b in itertools.combinations(SPLITS, 2):
+            overlap = values(splits[a]) & values(splits[b])
+            if overlap:
+                raise ValueError(f"Leakage giữa {a} và {b}: {len(overlap)} giá trị {column} trùng, "
+                                 f"ví dụ {sorted(overlap)[:3]}")
+
+    if check_images:
+        base = pathlib.Path(images_dir if images_dir is not None else image_root).resolve()
+        missing = set()
         for name, rows in splits.items():
             for r in rows:
-                if owner.setdefault(r[column], name) != name:
-                    raise ValueError(f"{column} {r[column]} nằm ở cả {owner[r[column]]} và {name}")
+                if images_dir is not None:
+                    path = resolve_image(base, r["image_path"]).resolve()
+                else:
+                    path = (base / r["image_path"]).resolve()
+                if not path.is_relative_to(base):
+                    raise ValueError(f"{name}.csv: image_path trỏ ra ngoài {base}: {r['image_path']}")
+                if not path.is_file():
+                    missing.add(str(path))
+        if missing:
+            raise FileNotFoundError(f"Thiếu {len(missing)} file ảnh, ví dụ {sorted(missing)[:3]}. "
+                                    f"Tải ảnh ABO hoặc đặt lại image_root / images_dir.")
     return splits
 
 
