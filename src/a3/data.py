@@ -1,7 +1,12 @@
-"""ABO image/title dataset dùng chung cho A3 (image-only, text-only, fusion).
+"""ABO image/title dataset dùng chung cho A3.
 
-Cả ba model đọc cùng một split (train.csv / validation.csv / test.csv do scripts/a3_prepare_abo.py tạo),
-cùng một transform ảnh và cùng một collator, nên khác biệt kết quả chỉ đến từ model.
+Text-only và fusion đọc split qua file này (train.csv / validation.csv / test.csv do
+scripts/a3_prepare_abo.py tạo) và dùng chung TextCollator. Image-only (src/a3_image_only/) hiện vẫn
+có loader riêng.
+
+Ảnh đi qua image_transform: Letterbox (giữ tỉ lệ, pad trắng 224x224) rồi normalize ImageNet; lúc train
+thêm lật ngang và RandomAffine nhẹ. Đây đúng là transform image-only và fusion đã dùng để train;
+scripts/a3_check_data_equivalence.py kiểm tra tensor ra giống hệt bản image-only.
 
 Hợp đồng:
     load_split(split_dir) -> {"train": rows, "validation": rows, "test": rows}, rows là list[dict]
@@ -20,7 +25,7 @@ import pathlib
 import torch
 from PIL import Image, ImageOps
 from torch.utils.data import Dataset
-from torchvision import transforms
+from torchvision import transforms as T
 
 SPLITS = ("train", "validation", "test")
 # Số dòng của split cố định (results/a3/data/summary.json, seed 42). Khác số này nghĩa là file split đã bị đổi.
@@ -28,13 +33,10 @@ EXPECTED_SIZES = {"train": 8501, "validation": 1063, "test": 1063}
 REQUIRED_COLUMNS = ("item_id", "title", "product_type", "image_path", "group_id", "label", "split")
 NUM_CLASSES = 12
 
-# Tiền xử lý ảnh theo proposal M1 (reports/a3/a3_proposal.md, mục preprocessing).
-# TODO(người làm image-only): xác nhận các thông số này trước khi chạy thật, đặc biệt mức color jitter.
+# Thông số ảnh. image_transform bên dưới viết thẳng các giá trị này (chép nguyên văn từ fusion_data.py).
 IMAGE_SIZE = 224
-PAD_COLOR = (255, 255, 255)                 # nền trắng, giống ảnh catalog ABO
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-TRAIN_COLOR_JITTER = 0.1                    # "mild color jitter"; giá trị cụ thể chưa chốt
 
 
 def _read_csv(path: pathlib.Path) -> list[dict]:
@@ -95,32 +97,26 @@ def class_names(splits: dict[str, list[dict]]) -> list[str]:
     return [names[i] for i in range(NUM_CLASSES)]
 
 
-class PadToSquare:
-    """Thu ảnh cho vừa size x size (giữ tỉ lệ) rồi pad trắng phần còn thiếu.
-
-    Viết thành class thay vì lambda vì DataLoader trên Windows (num_workers > 0) phải pickle transform.
-    """
-
-    def __init__(self, size: int = IMAGE_SIZE, color=PAD_COLOR):
+class Letterbox:
+    def __init__(self, size=224):
         self.size = size
-        self.color = color
 
-    def __call__(self, img: Image.Image) -> Image.Image:
-        return ImageOps.pad(img, (self.size, self.size), color=self.color)
+    def __call__(self, image):
+        image = ImageOps.exif_transpose(image)
+        image = ImageOps.contain(image, (self.size, self.size), Image.Resampling.BILINEAR)
+        canvas = Image.new("RGB", (self.size, self.size), "white")
+        canvas.paste(image, ((self.size - image.width) // 2, (self.size - image.height) // 2))
+        return canvas
 
 
-def build_image_transform(train: bool):
-    """Giữ tỉ lệ ảnh, pad trắng thành 224x224, rồi normalize theo ImageNet.
-
-    Không crop như A2: đồ vật trong ảnh catalog thường nằm sát mép, crop dễ cắt mất chi tiết
-    (mũi giày, chân ghế). Train thêm color jitter nhẹ; validation/test thì không augment.
-    """
-    steps = [PadToSquare()]
-    if train and TRAIN_COLOR_JITTER:
-        j = TRAIN_COLOR_JITTER
-        steps.append(transforms.ColorJitter(brightness=j, contrast=j, saturation=j))
-    steps += [transforms.ToTensor(), transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)]
-    return transforms.Compose(steps)
+def image_transform(train=False):
+    # Mirrors origin/sonphan:68e9f7e, src/a3_image_only/dataset.py.
+    steps = [Letterbox()]
+    if train:
+        steps += [T.RandomHorizontalFlip(p=0.5),
+                  T.RandomAffine(5, translate=(0.03, 0.03), scale=(0.95, 1.05), fill=255)]
+    return T.Compose(steps + [T.ToTensor(), T.Normalize(
+        (0.485, 0.456, 0.406), (0.229, 0.224, 0.225))])
 
 
 class ABODataset(Dataset):
@@ -130,14 +126,14 @@ class ABODataset(Dataset):
     image_root: thư mục gốc để ghép với image_path trong CSV (đường dẫn tương đối dạng
         data/raw/abo/images/...). Mặc định là thư mục repo; trên Colab đổi thành nơi chứa thư mục data/.
     load_images=False: không mở file ảnh (text-only chạy nhanh hơn, không cần tải ảnh về).
-    transform: mặc định là transform đánh giá (không augment). Train thì truyền build_image_transform(True).
+    transform: mặc định là image_transform(train=False) (không augment). Train thì truyền image_transform(train=True).
     """
 
     def __init__(self, rows: list[dict], image_root=".", load_images: bool = True, transform=None):
         self.rows = rows
         self.image_root = pathlib.Path(image_root)
         self.load_images = load_images
-        self.transform = transform if transform is not None else build_image_transform(train=False)
+        self.transform = transform if transform is not None else image_transform(train=False)
 
     def __len__(self) -> int:
         return len(self.rows)
@@ -202,6 +198,6 @@ if __name__ == "__main__":
     batch = next(iter(DataLoader(text_only, batch_size=8, collate_fn=collate)))
     print("text-only:", {k: tuple(v.shape) for k, v in batch.items() if torch.is_tensor(v)})
 
-    with_images = ABODataset(splits["train"], args.image_root, transform=build_image_transform(train=True))
+    with_images = ABODataset(splits["train"], args.image_root, transform=image_transform(train=True))
     batch = next(iter(DataLoader(with_images, batch_size=8, collate_fn=collate)))
     print("có ảnh:", {k: tuple(v.shape) for k, v in batch.items() if torch.is_tensor(v)})
