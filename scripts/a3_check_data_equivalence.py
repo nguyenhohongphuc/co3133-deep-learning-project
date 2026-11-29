@@ -54,7 +54,7 @@ def main() -> int:
         print(f"Không thấy thư mục ảnh {images_dir}. Tải ảnh trước khi chạy.")
         return 2
 
-    from src.a3.data import load_split
+    from src.a3.data import ABODataset, load_split
     from src.a3.fusion_data import load_fusion_splits, make_dataset
 
     ref, ref_cfg, frames, ref_labels = load_reference(split_dir, images_dir)
@@ -85,6 +85,9 @@ def main() -> int:
         eval_ds = make_dataset(cfg, rows_fusion, train=False)
         paths_ok = all(eval_ds.image_path(i).resolve() == Path(p).resolve() for i, p in enumerate(frame.local_path))
         check(paths_ok, f"{name}: đường dẫn ảnh trỏ cùng file với bản image-only")
+        alt_ds = ABODataset(rows_fusion, images_dir=images_dir, load_images=False)
+        alt_ok = all(alt_ds.image_path(i).resolve() == Path(p).resolve() for i, p in enumerate(frame.local_path))
+        check(alt_ok, f"{name}: ABODataset(images_dir=...) cũng trỏ đúng các file đó")
 
         ref_eval = ref.ABODataset(frame, ref.transform(ref_cfg, train=False))
         n = len(eval_ds) if args.limit <= 0 else min(args.limit, len(eval_ds))

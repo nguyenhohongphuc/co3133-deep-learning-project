@@ -1,28 +1,13 @@
 """Shared text-only manifests/collator, with sonphan's image preprocessing."""
 from __future__ import annotations
 
-import hashlib
 import json
 from itertools import combinations
-from pathlib import Path
 
 from PIL import Image, ImageOps
 from torchvision import transforms as T
 
-from .data import ABODataset, TextCollator, load_split
-
-REPO = Path(__file__).resolve().parents[2]
-
-
-def repo_path(value):
-    path = Path(value).expanduser()
-    return path if path.is_absolute() else REPO / path
-
-
-def split_fingerprint(folder):
-    folder = repo_path(folder)
-    return {n: hashlib.sha256((folder / n).read_bytes()).hexdigest()
-            for n in ("train.csv", "validation.csv", "test.csv", "labels.json")}
+from .data import REPO, ABODataset, TextCollator, load_split, repo_path, split_fingerprint  # noqa: F401
 
 
 class Letterbox:

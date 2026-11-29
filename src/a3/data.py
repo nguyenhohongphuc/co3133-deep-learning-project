@@ -20,6 +20,7 @@ Chạy trực tiếp để kiểm tra nhanh:
 from __future__ import annotations
 
 import csv
+import hashlib
 import pathlib
 
 import torch
@@ -37,6 +38,36 @@ NUM_CLASSES = 12
 IMAGE_SIZE = 224
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
+
+
+def repo_path(value) -> pathlib.Path:
+    """Đường dẫn tương đối tính từ gốc repo (không theo thư mục đang chạy); tuyệt đối thì giữ nguyên."""
+    path = pathlib.Path(value).expanduser()
+    return path if path.is_absolute() else REPO / path
+
+
+def split_fingerprint(folder) -> dict[str, str]:
+    """sha256 của 3 file split và labels.json; lưu vào checkpoint để biết nó train trên split nào."""
+    folder = repo_path(folder)
+    return {n: hashlib.sha256((folder / n).read_bytes()).hexdigest()
+            for n in ("train.csv", "validation.csv", "test.csv", "labels.json")}
+
+
+def resolve_image(root, value) -> pathlib.Path:
+    """Ghép phần đường dẫn sau 'images/small/' vào root, với root là thư mục images/small ở bất kỳ đâu.
+
+    Lấy từ src/a3_image_only/dataset.py. Chặn đường dẫn tuyệt đối và '..'.
+    """
+    value = str(value).replace("\\", "/")
+    marker = "images/small/"
+    if marker not in value:
+        raise ValueError(f"Unexpected path: {value}")
+    relative = pathlib.Path(value.split(marker, 1)[1])
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(value)
+    return pathlib.Path(root) / relative
 
 
 def _read_csv(path: pathlib.Path) -> list[dict]:
@@ -125,13 +156,17 @@ class ABODataset(Dataset):
     rows: list dòng của một split (load_split(...)["train"]).
     image_root: thư mục gốc để ghép với image_path trong CSV (đường dẫn tương đối dạng
         data/raw/abo/images/...). Mặc định là thư mục repo; trên Colab đổi thành nơi chứa thư mục data/.
+    images_dir: nếu ảnh nằm chỗ khác, trỏ thẳng vào thư mục images/small; khi đó bỏ qua image_root
+        và ghép phần sau 'images/small/' của image_path vào đây (resolve_image).
     load_images=False: không mở file ảnh (text-only chạy nhanh hơn, không cần tải ảnh về).
     transform: mặc định là image_transform(train=False) (không augment). Train thì truyền image_transform(train=True).
     """
 
-    def __init__(self, rows: list[dict], image_root=".", load_images: bool = True, transform=None):
+    def __init__(self, rows: list[dict], image_root=".", load_images: bool = True, transform=None,
+                 images_dir=None):
         self.rows = rows
         self.image_root = pathlib.Path(image_root)
+        self.images_dir = None if images_dir is None else pathlib.Path(images_dir)
         self.load_images = load_images
         self.transform = transform if transform is not None else image_transform(train=False)
 
@@ -139,7 +174,10 @@ class ABODataset(Dataset):
         return len(self.rows)
 
     def image_path(self, idx: int) -> pathlib.Path:
-        return self.image_root / self.rows[idx]["image_path"]
+        value = self.rows[idx]["image_path"]
+        if self.images_dir is not None:
+            return resolve_image(self.images_dir, value)
+        return self.image_root / value
 
     def __getitem__(self, idx: int) -> dict:
         row = self.rows[idx]
