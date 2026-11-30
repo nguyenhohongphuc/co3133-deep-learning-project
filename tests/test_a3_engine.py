@@ -16,8 +16,8 @@ import torch
 from sklearn.metrics import (accuracy_score, f1_score, precision_recall_fscore_support,
                              confusion_matrix as sk_confusion_matrix)
 
-from src.a3.engine import (classification_metrics, confusion_matrix, save_checkpoint, seed_all,
-                           write_csv, write_json)
+from src.a3.engine import (accuracy_macro_f1, classification_metrics, confusion_matrix, save_checkpoint,
+                           seed_all, write_csv, write_json)
 
 REPO = Path(__file__).resolve().parents[1]
 K = 12
@@ -65,6 +65,18 @@ class MetricTests(unittest.TestCase):
             if trial % 3 == 0:  # có lớp vắng mặt ở nhãn thật hoặc dự đoán
                 y, p = np.minimum(y, 9), np.minimum(p, 10)
             self.assert_matches_sklearn(y.tolist(), p.tolist())
+
+    def test_accuracy_macro_f1_matches_old_image_only_metrics(self):
+        # Bản cũ (src/a3_image_only/utils.py tại a3-draft): accuracy_score + f1_score(labels=range(n),
+        # average="macro", zero_division=0), đúng hai khoá.
+        rng = np.random.default_rng(1)
+        for _ in range(100):
+            n = int(rng.integers(30, 600))
+            y = rng.integers(0, K, n).tolist()
+            p = np.where(rng.random(n) < 0.8, y, rng.integers(0, K, n)).tolist()
+            self.assertEqual(accuracy_macro_f1(y, p, K), {
+                "accuracy": float(accuracy_score(y, p)),
+                "macro_f1": float(f1_score(y, p, labels=LABELS, average="macro", zero_division=0))})
 
     def test_absent_class_counts_as_zero_f1(self):
         cm = torch.zeros(K, K, dtype=torch.long)

@@ -109,3 +109,13 @@ def classification_metrics(confusion):
                            "recall": float(recall[i]), "f1": float(f1[i]),
                            "support": int(support[i])} for i in range(len(cm))],
             "confusion_matrix": confusion.tolist()}
+
+
+def accuracy_macro_f1(y_true, y_pred, num_classes):
+    """Chỉ accuracy và macro_f1 (lấy từ classification_metrics).
+
+    Image-only dùng cho từng epoch: mỗi khoá trả về thành một cột train_*/val_* trong history.csv,
+    nên chỉ trả đúng hai khoá này.
+    """
+    m = classification_metrics(confusion_matrix(y_true, y_pred, num_classes))
+    return {"accuracy": m["accuracy"], "macro_f1": m["macro_f1"]}

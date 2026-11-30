@@ -1,7 +1,7 @@
 import time
 import torch
 from tqdm.auto import tqdm
-from src.a3_image_only.utils import metrics
+from src.a3.engine import accuracy_macro_f1 as metrics
 
 def run_epoch(model, loader, device, criterion, n_classes, optimizer=None, scaler=None, amp=True):
     training=optimizer is not None
