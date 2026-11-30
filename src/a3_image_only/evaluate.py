@@ -6,7 +6,7 @@ from sklearn.metrics import classification_report, confusion_matrix, ConfusionMa
 import matplotlib.pyplot as plt
 from src.a3.data import split_fingerprint as fingerprint
 from src.a3_image_only.dataset import load_splits,make_loader
-from src.a3_image_only.model import build_model
+from src.a3.models.image_only import build_image_model
 from src.a3_image_only.engine import run_epoch
 from src.a3.engine import write_json,seed_all
 
@@ -18,7 +18,7 @@ def evaluate(cfg):
     if ck['fingerprint']!=fingerprint(cfg.splits()) or ck['labels']!=labels: raise ValueError('Checkpoint/split mismatch')
     for k in ['backbone','dropout','image_size']:
         if ck['config'][k]!=getattr(cfg,k): raise ValueError(f'Checkpoint config mismatch: {k}')
-    model=build_model(cfg,n,False).to(device); model.load_state_dict(ck['model'])
+    model=build_image_model(cfg.backbone,n,cfg.dropout,pretrained=False).to(device); model.load_state_dict(ck['model'],strict=True)
     loader=make_loader(cfg,frames['test'],False,device)
     scores,p=run_epoch(model,loader,device,nn.CrossEntropyLoss(),n,amp=cfg.amp)
     scores['checkpoint_epoch']=ck['epoch']+1; scores['parameters']=sum(x.numel() for x in model.parameters()); scores['training_seconds']=sum(r['train_seconds'] for r in ck['history']); scores['through_best_only']=True

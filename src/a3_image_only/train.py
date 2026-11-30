@@ -7,7 +7,7 @@ import torchvision
 from torch import nn
 from src.a3.data import split_fingerprint as fingerprint
 from src.a3_image_only.dataset import load_splits, make_loader
-from src.a3_image_only.model import build_model
+from src.a3.models.image_only import build_image_model
 from src.a3_image_only.engine import run_epoch
 from src.a3.engine import seed_all, write_json, save_checkpoint
 
@@ -19,7 +19,7 @@ def train(cfg, resume=False):
     fp=fingerprint(cfg.splits()); generator=torch.Generator().manual_seed(cfg.seed)
     train_loader=make_loader(cfg,frames['train'],True,device,generator)
     val_loader=make_loader(cfg,frames['validation'],False,device)
-    model=build_model(cfg,n,pretrained=not resume).to(device)
+    model=build_image_model(cfg.backbone,n,cfg.dropout,pretrained=not resume).to(device)
     optimizer=torch.optim.AdamW(model.parameters(),lr=cfg.lr,weight_decay=cfg.weight_decay)
     scheduler=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=cfg.epochs)
     scaler=torch.amp.GradScaler('cuda',enabled=cfg.amp and device.type=='cuda')
