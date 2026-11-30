@@ -1,13 +1,15 @@
 """Kiểm tra loader A3 trong src/a3 cho ra đúng dữ liệu như bản image-only tham chiếu.
 
-Dùng làm lưới an toàn khi refactor src/a3/data.py: src/a3_image_only/ không bị sửa, nên nó là mốc cố định.
+Dùng làm lưới an toàn khi refactor src/a3/data.py. Bản tham chiếu là loader image-only gốc
+(src/a3_image_only/{config,dataset,utils}.py) lấy thẳng từ git tại --ref-rev (mặc định tag a3-draft,
+code nộp Draft A3), nên vẫn là mốc cố định dù thư mục src/a3_image_only/ hiện tại đã bị sửa.
 So sánh, cho từng split:
   - thứ tự item_id, label, title, đường dẫn ảnh (load_split, load_fusion_splits, bản image-only);
   - tensor ảnh không augment (transform của fusion so với bản image-only), mặc định toàn bộ split;
   - tensor ảnh có augment với cùng seed torch trước mỗi mẫu (mặc định 200 mẫu train).
 Tính thêm một digest sha256 của tất cả những thứ trên. --baseline FILE: chưa có file thì ghi, có rồi thì so.
 
-Chạy từ gốc repo (cần ảnh trong data/raw/abo/images/small):
+Chạy từ gốc repo (cần git và ảnh trong data/raw/abo/images/small):
     python -m scripts.a3_check_data_equivalence --baseline <file ngoài repo>
 """
 from __future__ import annotations
@@ -16,24 +18,30 @@ import argparse
 import hashlib
 import importlib
 import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import torch
 
 REPO = Path(__file__).resolve().parents[1]
-IMAGE_ONLY = REPO / "src" / "a3_image_only"
+REFERENCE_FILES = ("config.py", "dataset.py", "utils.py")
 SPLITS = ("train", "validation", "test")
 
 
-def load_reference(split_dir: Path, images_dir: Path):
-    """Nạp bản image-only (import phẳng: config, dataset, utils) mà không sửa gì trong thư mục đó."""
-    sys.path.insert(0, str(IMAGE_ONLY))
+def load_reference(rev: str, workdir: Path, split_dir: Path, images_dir: Path):
+    """Lấy loader image-only gốc tại git rev vào workdir rồi nạp nó (import phẳng: config, dataset, utils)."""
+    for name in REFERENCE_FILES:
+        source = subprocess.run(["git", "show", f"{rev}:src/a3_image_only/{name}"], cwd=REPO,
+                                capture_output=True, check=True).stdout
+        (workdir / name).write_bytes(source)
+    sys.path.insert(0, str(workdir))
     try:
         config = importlib.import_module("config")
         dataset = importlib.import_module("dataset")
     finally:
-        sys.path.remove(str(IMAGE_ONLY))
+        sys.path.remove(str(workdir))
     cfg = config.Config(image_root=images_dir, split_dir=split_dir)
     frames, labels = dataset.load_splits(cfg, check_files=True)
     return dataset, cfg, frames, labels
@@ -47,6 +55,7 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=0, help="Số mẫu mỗi split khi so tensor (0 = tất cả)")
     parser.add_argument("--augment-samples", type=int, default=200)
     parser.add_argument("--baseline", type=Path, help="File JSON chứa digest mốc")
+    parser.add_argument("--ref-rev", default="a3-draft", help="git rev chứa loader image-only gốc")
     args = parser.parse_args()
     split_dir = (REPO / args.split_dir).resolve()
     images_dir = (REPO / args.images_dir).resolve()
@@ -57,7 +66,9 @@ def main() -> int:
     from src.a3.data import ABODataset, load_split
     from src.a3.fusion_data import load_fusion_splits, make_dataset
 
-    ref, ref_cfg, frames, ref_labels = load_reference(split_dir, images_dir)
+    with tempfile.TemporaryDirectory(prefix="a3-ref-") as workdir:
+        ref, ref_cfg, frames, ref_labels = load_reference(args.ref_rev, Path(workdir), split_dir, images_dir)
+    print(f"Bản tham chiếu: src/a3_image_only tại {args.ref_rev}")
     text_splits = load_split(split_dir)
     cfg = {"data": {"dir": str(split_dir), "image_root": str(REPO)}}
     fusion_splits, labels = load_fusion_splits(cfg, check_images=True)
