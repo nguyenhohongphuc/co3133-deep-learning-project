@@ -1,5 +1,6 @@
 # Cấu hình model TEXT-ONLY cho A3 (DistilBERT + mean pooling + head)
 # Dùng: python -m scripts.a3_train_text configs/a3_text_only.yaml
+# Đánh giá: python -m scripts.a3_evaluate_text results/a3/text_only_seed42/best.pt --split validation|test
 
 seed: 42
 
