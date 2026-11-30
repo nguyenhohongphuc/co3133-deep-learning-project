@@ -10,8 +10,8 @@ import time
 import torch
 from transformers import AutoTokenizer, get_cosine_schedule_with_warmup
 
-from src.a3.fusion_data import load_fusion_splits, repo_path, split_fingerprint
-from src.a3.fusion_engine import (choose_device, make_loader, read_config, run_epoch,
+from src.a3.data import repo_path, split_fingerprint
+from src.a3.fusion_engine import (choose_device, load_fusion_splits, make_loader, read_config, run_epoch,
                                   save_checkpoint, seed_all, write_csv, write_json)
 from src.a3.models.fusion import build_fusion
 
@@ -63,7 +63,7 @@ def train(cfg, device_name="auto"):
         "split_counts": {k: len(v) for k, v in splits.items()},
         "source_sha256": {str(p.relative_to(repo_path('.'))): hashlib.sha256(p.read_bytes()).hexdigest()
                           for p in [repo_path('scripts/a3_train_fusion.py'),
-                                    repo_path('src/a3/fusion_engine.py'), repo_path('src/a3/fusion_data.py'),
+                                    repo_path('src/a3/fusion_engine.py'),
                                     repo_path('src/a3/models/fusion.py'), repo_path('src/a3/models/text_only.py'),
                                     repo_path('src/a3/data.py')]},
     })

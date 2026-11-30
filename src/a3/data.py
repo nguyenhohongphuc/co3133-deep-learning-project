@@ -39,7 +39,7 @@ REQUIRED_COLUMNS = ("item_id", "title", "product_type", "image_id", "image_path"
 LEAKAGE_COLUMNS = ("item_id", "group_id", "image_id", "image_path", "image_sha256", "pixel_sha256", "phash", "title")
 NUM_CLASSES = 12
 
-# Thông số ảnh. image_transform bên dưới viết thẳng các giá trị này (chép nguyên văn từ fusion_data.py).
+# Thông số ảnh. image_transform bên dưới viết thẳng các giá trị này (chép nguyên văn từ fusion_data.py cũ).
 IMAGE_SIZE = 224
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)

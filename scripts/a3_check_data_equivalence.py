@@ -68,7 +68,7 @@ def main() -> int:
         return 2
 
     from src.a3.data import ABODataset, load_split
-    from src.a3.fusion_data import load_fusion_splits, make_dataset
+    from src.a3.fusion_engine import load_fusion_splits, make_dataset
 
     with tempfile.TemporaryDirectory(prefix="a3-ref-") as workdir:
         ref, ref_cfg, frames, ref_labels = load_reference(args.ref_rev, Path(workdir), split_dir, images_dir)

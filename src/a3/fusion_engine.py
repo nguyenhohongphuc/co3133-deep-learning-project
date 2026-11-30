@@ -13,7 +13,24 @@ import yaml
 from torch import nn
 from torch.utils.data import DataLoader
 
-from .fusion_data import make_collator, make_dataset, repo_path
+from .data import (ABODataset, TextCollator, image_transform, load_labels, load_split, repo_path,
+                   split_fingerprint)
+
+
+def load_fusion_splits(cfg, *, check_images=True):
+    """Đọc split theo config fusion; mọi kiểm tra nằm trong src.a3.data.load_split. Trả về (splits, labels)."""
+    folder = repo_path(cfg["data"]["dir"])
+    splits = load_split(folder, image_root=repo_path(cfg["data"]["image_root"]), check_images=check_images)
+    return splits, load_labels(folder)
+
+
+def make_dataset(cfg, rows, *, train=False):
+    return ABODataset(rows, image_root=repo_path(cfg["data"]["image_root"]),
+                      load_images=True, transform=image_transform(train))
+
+
+def make_collator(cfg, tokenizer):
+    return TextCollator(tokenizer, max_length=cfg["data"]["max_length"])
 
 
 def read_config(path):
@@ -177,7 +194,6 @@ def save_checkpoint(path, model, cfg, labels, fingerprint, *, epoch, best_val_f1
 
 
 def load_checkpoint(path, *, data_dir=None):
-    from .fusion_data import split_fingerprint
     from .models.fusion import build_fusion
 
     ck = torch.load(path, map_location="cpu", weights_only=True)

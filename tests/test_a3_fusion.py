@@ -9,7 +9,7 @@ import torch
 from PIL import Image
 from transformers import BertTokenizerFast, DistilBertConfig
 
-from src.a3.fusion_data import image_transform
+from src.a3.data import image_transform
 from src.a3.fusion_engine import classification_metrics
 from src.a3.models.fusion import FusionClassifier
 
@@ -88,8 +88,8 @@ class FusionTests(unittest.TestCase):
 
     def test_training_driver_and_offline_evaluation(self):
         from scripts import a3_train_fusion, a3_evaluate_fusion
-        from src.a3.fusion_data import load_fusion_splits, make_collator, make_dataset
-        from src.a3.fusion_engine import load_checkpoint, read_config
+        from src.a3.fusion_engine import (load_checkpoint, load_fusion_splits, make_collator, make_dataset,
+                                          read_config)
 
         cfg = copy.deepcopy(read_config("configs/a3_fusion.yaml"))
         cfg["train"].update(epochs=2, freeze_epochs=1, unfreeze_last=1, batch_size=2)
