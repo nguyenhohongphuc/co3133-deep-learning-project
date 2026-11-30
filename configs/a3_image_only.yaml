@@ -1,0 +1,26 @@
+# Cấu hình model IMAGE-ONLY cho A3 (ResNet + Dropout + Linear, fine-tune toàn bộ, không freeze).
+# Giá trị giống hệt dataclass Config cũ của src/a3_image_only/config.py.
+# Train:    python -m scripts.a3_train_image configs/a3_image_only.yaml --workers 4 [--resume]
+# Evaluate: python -m scripts.a3_evaluate_image configs/a3_image_only.yaml
+# Đường dẫn tương đối tính từ gốc repo; đổi bằng --image-root / --split-dir / --output-dir.
+
+seed: 42
+
+data:
+  split_dir: data/processed/abo              # train/validation/test.csv + labels.json
+  image_root: data/raw/abo/images/small      # thư mục images/small
+  image_size: 224
+  workers: 0              # an toàn cho Windows/Jupyter; script train mặc định --workers 4 như trước
+
+model:
+  backbone: resnet50      # resnet50 | resnet18; trọng số ImageNet mặc định của torchvision
+  dropout: 0.2
+
+train:
+  batch_size: 32
+  epochs: 15              # chạy đủ, không dừng sớm; checkpoint tốt nhất theo val macro-F1
+  lr: 1.0e-4              # AdamW, một learning rate cho toàn bộ model
+  weight_decay: 1.0e-4
+  amp: true               # chỉ bật trên CUDA
+
+output_dir: results/a3_image_only/resnet50

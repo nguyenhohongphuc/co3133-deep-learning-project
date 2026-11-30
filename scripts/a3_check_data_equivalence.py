@@ -126,12 +126,12 @@ def main() -> int:
         digest.update(new.numpy().tobytes())
     check(max_diff == 0.0, f"train: tensor có augment (cùng seed), {n} mẫu, max|diff| = {max_diff}")
 
-    # Image-only hiện tại (src/a3_image_only, dùng src/a3/data.py) so với loader image-only gốc.
+    # Image-only hiện tại (src/a3/image_engine.py + configs/a3_image_only.yaml) so với loader image-only gốc.
     # Không đưa vào digest để digest vẫn so được với mốc tạo trước khi có phần này.
-    from src.a3_image_only import dataset as image_only
-    from src.a3_image_only.config import Config as ImageOnlyConfig
+    from src.a3 import image_engine as image_only
 
-    io_cfg = ImageOnlyConfig(image_root=images_dir, split_dir=split_dir)
+    io_cfg = image_only.read_image_config(REPO / "configs/a3_image_only.yaml",
+                                          image_root=str(images_dir), split_dir=str(split_dir))
     io_frames, io_labels = image_only.load_splits(io_cfg, check_files=True)
     check(io_labels == ref_labels, "image-only: labels giống bản gốc")
     for name in SPLITS:
@@ -139,8 +139,8 @@ def main() -> int:
 
     def compare_loaders(name: str, train: bool, batches: int) -> None:
         def collect(make, df, unpack):
-            torch.manual_seed(io_cfg.seed)
-            generator = torch.Generator().manual_seed(io_cfg.seed) if train else None
+            torch.manual_seed(io_cfg["seed"])
+            generator = torch.Generator().manual_seed(io_cfg["seed"]) if train else None
             loader = make(df, train, generator)
             out = []
             for k, batch in enumerate(loader):

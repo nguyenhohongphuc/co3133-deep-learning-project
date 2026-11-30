@@ -13,6 +13,13 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import yaml
+
+
+def read_config(path):
+    """Đọc file YAML (utf-8) thành dict. Kiểm tra giá trị là việc của từng model (vd. read_image_config)."""
+    with Path(path).open(encoding="utf-8") as stream:
+        return yaml.safe_load(stream)
 
 
 def seed_all(seed):
