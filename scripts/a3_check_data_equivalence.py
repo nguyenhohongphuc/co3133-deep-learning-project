@@ -6,7 +6,9 @@ code nộp Draft A3), nên vẫn là mốc cố định dù thư mục src/a3_im
 So sánh, cho từng split:
   - thứ tự item_id, label, title, đường dẫn ảnh (load_split, load_fusion_splits, bản image-only);
   - tensor ảnh không augment (transform của fusion so với bản image-only), mặc định toàn bộ split;
-  - tensor ảnh có augment với cùng seed torch trước mỗi mẫu (mặc định 200 mẫu train).
+  - tensor ảnh có augment với cùng seed torch trước mỗi mẫu (mặc định 200 mẫu train);
+  - image-only hiện tại: DataFrame, toàn bộ batch test và các batch train đầu (shuffle + augment, cùng seed
+    như train.py) so với DataLoader của bản gốc.
 Tính thêm một digest sha256 của tất cả những thứ trên. --baseline FILE: chưa có file thì ghi, có rồi thì so.
 
 Chạy từ gốc repo (cần git và ảnh trong data/raw/abo/images/small):
@@ -54,6 +56,8 @@ def main() -> int:
                         help="Thư mục images/small, dùng cho bản image-only tham chiếu")
     parser.add_argument("--limit", type=int, default=0, help="Số mẫu mỗi split khi so tensor (0 = tất cả)")
     parser.add_argument("--augment-samples", type=int, default=200)
+    parser.add_argument("--loader-batches", type=int, default=20,
+                        help="Số batch train (shuffle + augment) khi so DataLoader của image-only")
     parser.add_argument("--baseline", type=Path, help="File JSON chứa digest mốc")
     parser.add_argument("--ref-rev", default="a3-draft", help="git rev chứa loader image-only gốc")
     args = parser.parse_args()
@@ -121,6 +125,43 @@ def main() -> int:
         max_diff = max(max_diff, (new - old).abs().max().item())
         digest.update(new.numpy().tobytes())
     check(max_diff == 0.0, f"train: tensor có augment (cùng seed), {n} mẫu, max|diff| = {max_diff}")
+
+    # Image-only hiện tại (src/a3_image_only, dùng src/a3/data.py) so với loader image-only gốc.
+    # Không đưa vào digest để digest vẫn so được với mốc tạo trước khi có phần này.
+    from src.a3_image_only import dataset as image_only
+    from src.a3_image_only.config import Config as ImageOnlyConfig
+
+    io_cfg = ImageOnlyConfig(image_root=images_dir, split_dir=split_dir)
+    io_frames, io_labels = image_only.load_splits(io_cfg, check_files=True)
+    check(io_labels == ref_labels, "image-only: labels giống bản gốc")
+    for name in SPLITS:
+        check(io_frames[name].equals(frames[name]), f"image-only {name}: DataFrame (kể cả local_path) giống bản gốc")
+
+    def compare_loaders(name: str, train: bool, batches: int) -> None:
+        def collect(make, df, unpack):
+            torch.manual_seed(io_cfg.seed)
+            generator = torch.Generator().manual_seed(io_cfg.seed) if train else None
+            loader = make(df, train, generator)
+            out = []
+            for k, batch in enumerate(loader):
+                if batches and k >= batches:
+                    break
+                out.append(unpack(batch))
+            return out
+        new = collect(lambda df, tr, g: image_only.make_loader(io_cfg, df, tr, None, g), io_frames[name],
+                      lambda b: (b["images"], b["labels"], list(b["item_id"])))
+        ids = list(frames[name].item_id)
+        old = collect(lambda df, tr, g: ref.make_loader(ref_cfg, df, tr, None, g), frames[name],
+                      lambda b: (b[0], b[1], [ids[i] for i in b[2].tolist()]))
+        same_ids = [n[2] for n in new] == [o[2] for o in old]
+        same_labels = all(torch.equal(n[1], o[1]) for n, o in zip(new, old))
+        diff = max((n[0] - o[0]).abs().max().item() for n, o in zip(new, old))
+        check(len(new) == len(old) and same_ids and same_labels and diff == 0.0,
+              f"image-only {name} loader ({'shuffle+augment' if train else 'không augment'}), {len(new)} batch: "
+              f"item_id {'giống' if same_ids else 'KHÁC'}, labels {'giống' if same_labels else 'KHÁC'}, max|diff| = {diff}")
+
+    compare_loaders("test", train=False, batches=0)
+    compare_loaders("train", train=True, batches=args.loader_batches)
 
     value = digest.hexdigest()
     print(f"digest = {value}")

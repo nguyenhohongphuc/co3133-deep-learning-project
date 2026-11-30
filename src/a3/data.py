@@ -1,8 +1,7 @@
 """ABO image/title dataset dùng chung cho A3.
 
-Text-only và fusion đọc split qua file này (train.csv / validation.csv / test.csv do
-scripts/a3_prepare_abo.py tạo) và dùng chung TextCollator. Image-only (src/a3_image_only/) hiện vẫn
-có loader riêng.
+Image-only, text-only và fusion đều đọc split qua file này (train.csv / validation.csv / test.csv do
+scripts/a3_prepare_abo.py tạo) và dùng chung ABODataset + TextCollator (image-only: tokenizer=None).
 
 Ảnh đi qua image_transform: Letterbox (giữ tỉ lệ, pad trắng 224x224) rồi normalize ImageNet; lúc train
 thêm lật ngang và RandomAffine nhẹ. Đây đúng là transform image-only và fusion đã dùng để train;
@@ -200,9 +199,10 @@ class Letterbox:
         return canvas
 
 
-def image_transform(train=False):
+def image_transform(train=False, size=224):
     # Mirrors origin/sonphan:68e9f7e, src/a3_image_only/dataset.py.
-    steps = [Letterbox()]
+    # size: image-only truyền cfg.image_size (mặc định 224); fusion dùng mặc định.
+    steps = [Letterbox(size)]
     if train:
         steps += [T.RandomHorizontalFlip(p=0.5),
                   T.RandomAffine(5, translate=(0.03, 0.03), scale=(0.95, 1.05), fill=255)]

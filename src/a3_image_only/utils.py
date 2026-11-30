@@ -1,4 +1,4 @@
-import random, json, hashlib, os
+import random, json, os
 from pathlib import Path
 import numpy as np
 import torch
@@ -19,9 +19,6 @@ def metrics(y,p,n):
 
 def write_json(path,obj):
     Path(path).write_text(json.dumps(obj,indent=2,default=str),encoding='utf-8')
-
-def fingerprint(folder):
-    return {name:hashlib.sha256((folder/name).read_bytes()).hexdigest() for name in ['train.csv','validation.csv','test.csv','labels.json']}
 
 def save_checkpoint(path,state):
     temp=Path(str(path)+'.tmp'); torch.save(state,temp); os.replace(temp,path)

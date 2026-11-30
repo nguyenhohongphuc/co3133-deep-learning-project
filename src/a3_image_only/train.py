@@ -5,11 +5,12 @@ import pandas as pd
 import torch
 import torchvision
 from torch import nn
-from config import Config
-from dataset import load_splits, make_loader
-from model import build_model
-from engine import run_epoch
-from utils import seed_all, write_json, fingerprint, save_checkpoint
+from src.a3.data import split_fingerprint as fingerprint
+from src.a3_image_only.config import Config
+from src.a3_image_only.dataset import load_splits, make_loader
+from src.a3_image_only.model import build_model
+from src.a3_image_only.engine import run_epoch
+from src.a3_image_only.utils import seed_all, write_json, save_checkpoint
 
 def train(cfg, resume=False):
     seed_all(cfg.seed)

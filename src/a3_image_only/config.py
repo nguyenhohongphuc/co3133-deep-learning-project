@@ -4,7 +4,7 @@ from dataclasses import dataclass
 REPO = Path(__file__).resolve().parents[2]
 @dataclass
 class Config:
-    image_root: Path = Path(r'D:\HK261\DeepLearning\Assignment\Assignment3\Data\images\small')
+    image_root: Path = REPO / 'data' / 'raw' / 'abo' / 'images' / 'small'  # thư mục images/small; ảnh ở chỗ khác thì đặt lại
     split_dir: Path | None = None  # set explicitly if auto-discovery finds multiple directories
     output_dir: Path = REPO / 'results' / 'a3_image_only' / 'resnet50'
     backbone: str = 'resnet50'
