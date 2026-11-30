@@ -10,7 +10,7 @@ from src.a3_image_only.config import Config
 from src.a3_image_only.dataset import load_splits, make_loader
 from src.a3_image_only.model import build_model
 from src.a3_image_only.engine import run_epoch
-from src.a3_image_only.utils import seed_all, write_json, save_checkpoint
+from src.a3.engine import seed_all, write_json, save_checkpoint
 
 def train(cfg, resume=False):
     seed_all(cfg.seed)
@@ -53,6 +53,7 @@ def train(cfg, resume=False):
     return pd.DataFrame(history)
 
 if __name__=='__main__':
+    from src.a3_image_only.config import add_path_args, config_from_args
     import argparse
-    p=argparse.ArgumentParser(); p.add_argument('--resume',action='store_true'); p.add_argument('--workers',type=int,default=4); args=p.parse_args()
-    cfg=Config(workers=args.workers); train(cfg,args.resume)
+    p=argparse.ArgumentParser(); p.add_argument('--resume',action='store_true'); p.add_argument('--workers',type=int,default=4); add_path_args(p); args=p.parse_args()
+    cfg=config_from_args(args,workers=args.workers); train(cfg,args.resume)

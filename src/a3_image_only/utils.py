@@ -1,24 +1,8 @@
-import random, json, os
-from pathlib import Path
-import numpy as np
-import torch
-from sklearn.metrics import accuracy_score, f1_score
+"""Phần riêng còn lại của image-only. seed_all, seed_worker, write_json, save_checkpoint nay ở src/a3/engine.py."""
+from src.a3.engine import classification_metrics, confusion_matrix
 
-def seed_all(seed):
-    random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
-    if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
-    torch.backends.cudnn.deterministic=True
-    torch.backends.cudnn.benchmark=False
-
-def seed_worker(worker_id):
-    seed=torch.initial_seed()%2**32
-    random.seed(seed); np.random.seed(seed)
 
 def metrics(y,p,n):
-    return {'accuracy':float(accuracy_score(y,p)), 'macro_f1':float(f1_score(y,p,labels=list(range(n)),average='macro',zero_division=0))}
-
-def write_json(path,obj):
-    Path(path).write_text(json.dumps(obj,indent=2,default=str),encoding='utf-8')
-
-def save_checkpoint(path,state):
-    temp=Path(str(path)+'.tmp'); torch.save(state,temp); os.replace(temp,path)
+    # Chỉ lấy accuracy và macro_f1 để cột của history.csv giữ nguyên; ra đúng từng bit như sklearn.
+    m=classification_metrics(confusion_matrix(y,p,n))
+    return {'accuracy':m['accuracy'], 'macro_f1':m['macro_f1']}

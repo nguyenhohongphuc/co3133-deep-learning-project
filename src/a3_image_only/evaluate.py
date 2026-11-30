@@ -10,7 +10,7 @@ from src.a3_image_only.config import Config
 from src.a3_image_only.dataset import load_splits,make_loader
 from src.a3_image_only.model import build_model
 from src.a3_image_only.engine import run_epoch
-from src.a3_image_only.utils import write_json,seed_all
+from src.a3.engine import write_json,seed_all
 
 def evaluate(cfg):
     seed_all(cfg.seed)
@@ -50,4 +50,7 @@ def evaluate(cfg):
             fig,ax=plt.subplots(); ax.plot(h.epoch,h['train_'+metric],label='train'); ax.plot(h.epoch,h['val_'+metric],label='validation'); ax.set(xlabel='Epoch',ylabel=metric); ax.legend(); fig.tight_layout(); fig.savefig(out/f'{metric}_curve.png',dpi=160); plt.close(fig)
     print(scores); return scores,pred
 
-if __name__=='__main__': evaluate(Config())
+if __name__=='__main__':
+    from src.a3_image_only.config import add_path_args, config_from_args
+    import argparse
+    p=argparse.ArgumentParser(); add_path_args(p); evaluate(config_from_args(p.parse_args()))

@@ -1,13 +1,14 @@
-"""Training/evaluation helpers; importing this module never starts a run."""
+"""Training/evaluation helpers; importing this module never starts a run.
+
+Generic utilities (seed, device, metrics, file writing) live in src/a3/engine.py and are re-exported
+here so existing imports (scripts, tests) keep working.
+"""
 from __future__ import annotations
 
-import csv
 import json
-import random
 import time
 from pathlib import Path
 
-import numpy as np
 import torch
 import yaml
 from torch import nn
@@ -15,6 +16,9 @@ from torch.utils.data import DataLoader
 
 from .data import (ABODataset, TextCollator, image_transform, load_labels, load_split, repo_path,
                    split_fingerprint)
+from .engine import (choose_device, classification_metrics, seed_all, seed_worker,  # noqa: F401
+                     to_device, write_csv, write_json)
+from .engine import save_checkpoint as save_state
 
 
 def load_fusion_splits(cfg, *, check_images=True):
@@ -54,37 +58,6 @@ def read_config(path):
     return cfg
 
 
-def seed_all(seed):
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-    torch.backends.cudnn.benchmark = False
-    torch.backends.cudnn.deterministic = True
-
-
-def seed_worker(_):
-    seed = torch.initial_seed() % (2**32)
-    random.seed(seed)
-    np.random.seed(seed)
-
-
-def choose_device(value="auto"):
-    if value != "auto":
-        return torch.device(value)
-    if torch.cuda.is_available():
-        return torch.device("cuda")
-    if torch.backends.mps.is_available():
-        return torch.device("mps")
-    return torch.device("cpu")
-
-
-def to_device(batch, device):
-    return {k: v.to(device, non_blocking=device.type == "cuda") if torch.is_tensor(v) else v
-            for k, v in batch.items()}
-
-
 def make_loader(cfg, rows, tokenizer, device, *, train=False):
     return DataLoader(
         make_dataset(cfg, rows, train=train), batch_size=cfg["train"]["batch_size"],
@@ -92,21 +65,6 @@ def make_loader(cfg, rows, tokenizer, device, *, train=False):
         collate_fn=make_collator(cfg, tokenizer), pin_memory=device.type == "cuda",
         worker_init_fn=seed_worker, generator=torch.Generator().manual_seed(cfg["seed"]),
     )
-
-
-def classification_metrics(confusion):
-    cm = confusion.double()
-    tp = cm.diag()
-    support, predicted = cm.sum(1), cm.sum(0)
-    precision = tp / predicted.clamp_min(1)
-    recall = tp / support.clamp_min(1)
-    f1 = 2 * tp / (support + predicted).clamp_min(1)
-    return {"accuracy": float(tp.sum() / cm.sum().clamp_min(1)),
-            "macro_f1": float(f1.mean()), "samples": int(cm.sum()),
-            "per_class": [{"label": i, "precision": float(precision[i]),
-                           "recall": float(recall[i]), "f1": float(f1[i]),
-                           "support": int(support[i])} for i in range(len(cm))],
-            "confusion_matrix": confusion.tolist()}
 
 
 def synchronize(device):
@@ -169,28 +127,10 @@ def run_epoch(model, loader, device, *, optimizer=None, scaler=None,
     return metrics, predictions
 
 
-def write_json(path, value):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
-
-def write_csv(path, rows):
-    if not rows:
-        return
-    with Path(path).open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def save_checkpoint(path, model, cfg, labels, fingerprint, *, epoch, best_val_f1):
-    path = Path(path)
-    temp = path.with_suffix(".tmp")
-    torch.save({"model": model.state_dict(), "config": cfg, "labels": labels,
-                "fingerprint": fingerprint, "text_config": model.text_encoder.bert.config.to_dict(),
-                "epoch": epoch, "best_val_f1": best_val_f1}, temp)
-    temp.replace(path)
+    save_state(path, {"model": model.state_dict(), "config": cfg, "labels": labels,
+                      "fingerprint": fingerprint, "text_config": model.text_encoder.bert.config.to_dict(),
+                      "epoch": epoch, "best_val_f1": best_val_f1})
 
 
 def load_checkpoint(path, *, data_dir=None):
