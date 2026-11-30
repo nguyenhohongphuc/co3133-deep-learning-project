@@ -5,7 +5,7 @@ Run from the repository root: python scripts/a3_eda.py
 from __future__ import annotations
 
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter
 import csv
 import gzip
 import hashlib

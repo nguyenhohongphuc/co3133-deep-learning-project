@@ -1,4 +1,4 @@
-import time, random, platform, subprocess
+import random, platform, subprocess
 from dataclasses import asdict
 import numpy as np
 import pandas as pd
@@ -6,7 +6,6 @@ import torch
 import torchvision
 from torch import nn
 from src.a3.data import split_fingerprint as fingerprint
-from src.a3_image_only.config import Config
 from src.a3_image_only.dataset import load_splits, make_loader
 from src.a3_image_only.model import build_model
 from src.a3_image_only.engine import run_epoch

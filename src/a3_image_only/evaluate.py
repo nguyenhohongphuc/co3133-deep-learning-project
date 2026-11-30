@@ -1,12 +1,10 @@
 import time
 import pandas as pd
-import numpy as np
 import torch
 from torch import nn
 from sklearn.metrics import classification_report, confusion_matrix, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 from src.a3.data import split_fingerprint as fingerprint
-from src.a3_image_only.config import Config
 from src.a3_image_only.dataset import load_splits,make_loader
 from src.a3_image_only.model import build_model
 from src.a3_image_only.engine import run_epoch
