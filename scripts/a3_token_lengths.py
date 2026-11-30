@@ -1,25 +1,42 @@
 # Đo độ dài title theo token của DistilBERT để chọn max_length
-# Chạy: python scripts/a3_token_lengths.py
+# Chạy từ thư mục gốc repo: python -m scripts.a3_token_lengths [configs/a3_text_only.yaml]
+# Thư mục split, tokenizer và thư mục kết quả lấy từ config text-only.
+# --max-length là ngưỡng đang xét khi phân tích (mặc định 64, giá trị dùng cho bảng/hình đã nộp);
+# max_length trong config (96) là giá trị được chọn sau phân tích này.
 
+import argparse
 import os
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import yaml
 from transformers import AutoTokenizer
 
-# ===== Cấu hình (sửa cho đúng máy mình) =====
-SPLIT_DIR = "data/processed/abo"  # thư mục chứa train.csv, validation.csv, test.csv
-MAX_LENGTH = 64
-OUT_DIR = "results/a3"
+from src.a3.data import SPLITS, load_split
+
+# ===== Cấu hình =====
+parser = argparse.ArgumentParser(description="Đo độ dài title theo token để chọn max_length")
+parser.add_argument("config", nargs="?", default="configs/a3_text_only.yaml")
+parser.add_argument("--max-length", type=int, default=64, help="Ngưỡng max_length đang xét")
+parser.add_argument("--out-dir", help="Mặc định: output_dir trong config (results/a3)")
+args = parser.parse_args()
+with open(args.config, encoding="utf-8") as f:
+    cfg = yaml.safe_load(f)
+SPLIT_DIR = cfg["data"]["dir"]  # thư mục chứa train.csv, validation.csv, test.csv
+MAX_LENGTH = args.max_length
+OUT_DIR = args.out_dir or cfg["output_dir"]
 
 os.makedirs(OUT_DIR + "/tables", exist_ok=True)
 os.makedirs(OUT_DIR + "/figures", exist_ok=True)
 
-tok = AutoTokenizer.from_pretrained("distilbert/distilbert-base-uncased")
+tok = AutoTokenizer.from_pretrained(cfg["model"]["name"], revision=cfg["model"]["revision"])
 
-# ===== Đọc dữ liệu và đếm token =====
+# ===== Đọc dữ liệu (load_split kiểm tra split) và đếm token =====
+splits = load_split(SPLIT_DIR)
 data = {}
-for name in ["train", "validation", "test"]:
-    df = pd.read_csv(f"{SPLIT_DIR}/{name}.csv")
+for name in SPLITS:
+    df = pd.DataFrame(splits[name])
     df["title"] = df["title"].fillna("")
 
     # không truncation, để thấy được cả title dài hơn MAX_LENGTH
