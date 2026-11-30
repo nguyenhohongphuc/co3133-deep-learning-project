@@ -60,15 +60,18 @@ Data are credited to Amazon.com and released under [CC BY 4.0](https://creativec
 The [official ABO source](https://amazon-berkeley-objects.s3.us-east-1.amazonaws.com/index.html) provides
 the dataset documentation and license, also saved locally in `data/raw/abo/`.
 
-Run from the repository root with Python 3.12 and the A3 dependencies pinned in `a3_requirements.txt`.
+Run from the repository root in the `co3133` environment (Python 3.10) with the A3 dependencies pinned in
+`a3_requirements.txt` (see the comments there for the CUDA build of torch/torchvision).
 
 ```bash
 python -m pip install -r a3_requirements.txt
 python scripts/a3_download_abo.py
 python scripts/a3_prepare_abo.py --download-images --workers 16
 python scripts/a3_eda.py
-python scripts/a3_export_proposal.py
 ```
+
+The M1 proposal PDF is already exported to `reports/a3/a3_proposal.pdf`; the script that produced it is not
+part of the repository.
 
 Downloads can resume. After the images are available, reproduce cleaning offline with
 `python scripts/a3_prepare_abo.py`. The default seed is 42 and the subset cap is 1,250 pairs per class.

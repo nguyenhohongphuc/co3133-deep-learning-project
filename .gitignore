@@ -22,6 +22,7 @@ venv/
 *.pt
 *.pth
 *.ckpt
+*.npy
 /runs/
 /logs/
 /wandb/

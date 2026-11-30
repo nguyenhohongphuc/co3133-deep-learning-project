@@ -39,7 +39,7 @@ REQUIRED_COLUMNS = ("item_id", "title", "product_type", "image_id", "image_path"
 LEAKAGE_COLUMNS = ("item_id", "group_id", "image_id", "image_path", "image_sha256", "pixel_sha256", "phash", "title")
 NUM_CLASSES = 12
 
-# Thông số ảnh. image_transform bên dưới viết thẳng các giá trị này (chép nguyên văn từ fusion_data.py cũ).
+# Thông số ảnh dùng trong Letterbox / image_transform (giá trị y như bản fusion_data.py cũ).
 IMAGE_SIZE = 224
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
@@ -188,7 +188,7 @@ def class_names(splits: dict[str, list[dict]]) -> list[str]:
 
 
 class Letterbox:
-    def __init__(self, size=224):
+    def __init__(self, size=IMAGE_SIZE):
         self.size = size
 
     def __call__(self, image):
@@ -199,15 +199,14 @@ class Letterbox:
         return canvas
 
 
-def image_transform(train=False, size=224):
+def image_transform(train=False, size=IMAGE_SIZE):
     # Mirrors origin/sonphan:68e9f7e, src/a3_image_only/dataset.py.
     # size: image-only truyền cfg.image_size (mặc định 224); fusion dùng mặc định.
     steps = [Letterbox(size)]
     if train:
         steps += [T.RandomHorizontalFlip(p=0.5),
                   T.RandomAffine(5, translate=(0.03, 0.03), scale=(0.95, 1.05), fill=255)]
-    return T.Compose(steps + [T.ToTensor(), T.Normalize(
-        (0.485, 0.456, 0.406), (0.229, 0.224, 0.225))])
+    return T.Compose(steps + [T.ToTensor(), T.Normalize(IMAGENET_MEAN, IMAGENET_STD)])
 
 
 class ABODataset(Dataset):

@@ -1,10 +1,18 @@
-# A3 data preparation, EDA, PDF export and fusion. Tested with Python 3.12.
-# On GPU hosts, retain an appropriate compatible CUDA torch/torchvision build.
-numpy==2.3.5
-Pillow==13.0.0
-matplotlib==3.10.8
-reportlab==4.4.9
-torch==2.8.0
-torchvision==0.23.0
-transformers==4.57.6
-PyYAML==6.0.4
+# A3: data preparation, EDA, image-only, text-only and fusion.
+# Tested in the team conda env `co3133`: Python 3.10.21. Versions are from `pip freeze` of that env (2026-11-30).
+# torch/torchvision there are the CUDA 12.6 builds (2.14.1+cu126, 0.29.1+cu126); install them first, e.g.
+#   pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126
+# then: pip install -r a3_requirements.txt   (an existing +cu126 build satisfies the pins below)
+torch==2.14.1
+torchvision==0.29.1
+transformers==5.20.2
+tokenizers==0.23.3
+huggingface_hub==2.4.0
+safetensors==0.8.0
+numpy==2.2.6
+pandas==2.3.3
+pillow==12.3.0
+matplotlib==3.10.9
+scikit-learn==1.7.2
+PyYAML==6.0.3
+tqdm==4.70.1
