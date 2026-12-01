@@ -1,0 +1,129 @@
+{
+  "environment": {
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "amp_enabled": true,
+    "torch": "2.14.1+cu126",
+    "batch_size": 32,
+    "workers": 0,
+    "seed": 42,
+    "checkpoint": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\claude\\e6c930f774ac7bb9\\1a6c2e7d-9439-4424-8a77-0316a634d3b7\\scratchpad\\fusion_ckpt\\a3_fusion_checkponits\\best.pt",
+    "checkpoint_epoch": 8,
+    "tokenizer": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\outputs\\a3_fusion\\concat_seed42\\tokenizer"
+  },
+  "check_full_vs_stored": {
+    "test": {
+      "accuracy": 0.9397930385700847,
+      "macro_f1": 0.9474228076978202,
+      "source": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\outputs\\a3_fusion\\concat_seed42\\evaluation_best_test\\metrics.json",
+      "got_accuracy": 0.9397930385700847,
+      "got_macro_f1": 0.9474228076978202,
+      "accuracy_equal": true,
+      "macro_f1_abs_diff": 0.0,
+      "matches": true
+    },
+    "validation": {
+      "accuracy": 0.9811853245531514,
+      "macro_f1": 0.9840612435245552,
+      "source": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\outputs\\a3_fusion\\concat_seed42\\best_validation_metrics.json",
+      "got_accuracy": 0.9811853245531514,
+      "got_macro_f1": 0.9840612435245553,
+      "accuracy_equal": true,
+      "macro_f1_abs_diff": 1.1102230246251565e-16,
+      "matches": true
+    }
+  },
+  "table": [
+    {
+      "config": "full",
+      "description": "Đầy đủ ảnh + title",
+      "split": "validation",
+      "samples": 1063,
+      "accuracy": 0.9811853245531514,
+      "macro_f1": 0.9840612435245553,
+      "delta_accuracy": 0.0,
+      "delta_macro_f1": 0.0,
+      "correct_to_wrong_vs_full": 0,
+      "wrong_to_correct_vs_full": 0,
+      "seconds": 2.920923100085929,
+      "ms_per_sample": 2.7478110066659727,
+      "loss": 0.1340194468439915
+    },
+    {
+      "config": "mask_image",
+      "description": "Che ảnh (vector ảnh 2048 chiều = 0)",
+      "split": "validation",
+      "samples": 1063,
+      "accuracy": 0.8918156161806209,
+      "macro_f1": 0.9004579232693275,
+      "delta_accuracy": -0.08936970837253055,
+      "delta_macro_f1": -0.08360332025522776,
+      "correct_to_wrong_vs_full": 103,
+      "wrong_to_correct_vs_full": 8,
+      "seconds": 1.873765500029549,
+      "ms_per_sample": 1.7627144873278917,
+      "loss": 0.3160054530608463
+    },
+    {
+      "config": "mask_title",
+      "description": "Che title (vector title 768 chiều = 0)",
+      "split": "validation",
+      "samples": 1063,
+      "accuracy": 0.9200376293508937,
+      "macro_f1": 0.9251889938336859,
+      "delta_accuracy": -0.06114769520225771,
+      "delta_macro_f1": -0.05887224969086935,
+      "correct_to_wrong_vs_full": 68,
+      "wrong_to_correct_vs_full": 3,
+      "seconds": 2.5999001000309363,
+      "ms_per_sample": 2.4458138288155564,
+      "loss": 0.3067760435007478
+    },
+    {
+      "config": "full",
+      "description": "Đầy đủ ảnh + title",
+      "split": "test",
+      "samples": 1063,
+      "accuracy": 0.9397930385700847,
+      "macro_f1": 0.9474228076978202,
+      "delta_accuracy": 0.0,
+      "delta_macro_f1": 0.0,
+      "correct_to_wrong_vs_full": 0,
+      "wrong_to_correct_vs_full": 0,
+      "seconds": 2.8485914999619126,
+      "ms_per_sample": 2.6797662276217427,
+      "loss": 0.3515710220063282
+    },
+    {
+      "config": "mask_image",
+      "description": "Che ảnh (vector ảnh 2048 chiều = 0)",
+      "split": "test",
+      "samples": 1063,
+      "accuracy": 0.8730009407337723,
+      "macro_f1": 0.8858609763596673,
+      "delta_accuracy": -0.06679209783631235,
+      "delta_macro_f1": -0.06156183133815285,
+      "correct_to_wrong_vs_full": 91,
+      "wrong_to_correct_vs_full": 20,
+      "seconds": 1.8567363999318331,
+      "ms_per_sample": 1.7466946377533707,
+      "loss": 0.49248793656716117
+    },
+    {
+      "config": "mask_title",
+      "description": "Che title (vector title 768 chiều = 0)",
+      "split": "test",
+      "samples": 1063,
+      "accuracy": 0.8588899341486359,
+      "macro_f1": 0.8706771687270085,
+      "delta_accuracy": -0.08090310442144877,
+      "delta_macro_f1": -0.07674563897081166,
+      "correct_to_wrong_vs_full": 97,
+      "wrong_to_correct_vs_full": 11,
+      "seconds": 2.6927713999757543,
+      "ms_per_sample": 2.53318099715499,
+      "loss": 0.5122159104916921
+    }
+  ],
+  "drop_threshold": 0.01
+}
