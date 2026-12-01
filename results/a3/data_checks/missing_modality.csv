@@ -1,0 +1,4 @@
+split,items,missing_image,missing_image_pct,missing_title,missing_title_pct,empty_title,empty_title_pct
+train,8501,0,0.0,0,0.0,0,0.0
+validation,1063,0,0.0,0,0.0,0,0.0
+test,1063,0,0.0,0,0.0,0,0.0

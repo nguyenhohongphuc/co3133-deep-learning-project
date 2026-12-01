@@ -1,0 +1,5 @@
+model,checkpoint,samples,batch_size,amp_fp16,end_to_end_seconds_median,end_to_end_ms_per_sample,forward_ms_per_sample,parameters
+Image-only matched,outputs/a3_image_matched_seed42/best.pt,1063,32,True,2.8375483999261633,2.6693776104667575,0.8834831251078867,23532620
+Text-only,results/a3/text_only_seed42/best.pt,1063,32,False,0.5128140000160784,0.4824214487451349,0.47204453130689217,66372108
+Simple fusion (CUDA),outputs/a3_fusion/concat_seed42_cuda/best.pt,1063,32,True,3.888460199930705,3.6580058324842004,1.306346562341787,90595148
+"Gated (vector, λ = 0.3)",outputs/a3_fusion/gated_vector_lam0.3_seed42/best.pt,1063,32,True,3.8669626000337303,3.6377823142368113,1.3700156248887652,90678820
