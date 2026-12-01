@@ -1,0 +1,94 @@
+# A3: tổng kết kết quả
+
+Cập nhật: 2026-12-01 19:13:45. Tạo bởi `scripts/a3_final_summary.py` (chỉ đọc file kết quả đã lưu). Các lần chạy bổ sung do `scripts/a3_final_queue.sh` chạy, nhật ký ở `results/a3/final/runs.tsv` và `results/a3/final/logs/`.
+
+Mọi số là trên tập test (1063 item), checkpoint chọn theo val macro-F1. Mean ± độ lệch chuẩn mẫu qua seed 42, 43, 44. Cấu hình gated (vector, λ = 0.3) được chọn chỉ theo validation (`results/a3/gated/selection.json`); fixed gate dùng cùng λ.
+
+## Bảng chính (cùng máy CUDA, 3 seed)
+
+| Model | Test accuracy | Test macro-F1 | Val macro-F1 |
+|---|---|---|---|
+| Image-only matched | 0.9091 ± 0.0020 (n=3) | 0.9190 ± 0.0023 (n=3) | 0.9468 ± 0.0027 (n=3) |
+| Text-only | 0.9301 ± 0.0052 (n=3) | 0.9401 ± 0.0044 (n=3) | 0.9691 ± 0.0004 (n=3) |
+| Simple fusion (CUDA) | 0.9417 ± 0.0057 (n=3) | 0.9493 ± 0.0047 (n=3) | 0.9806 ± 0.0022 (n=3) |
+| Fixed gate (g = 0.5, λ = 0.3) | 0.9401 ± 0.0038 (n=3) | 0.9484 ± 0.0036 (n=3) | 0.9830 ± 0.0012 (n=3) |
+| Gated (vector, λ = 0.3) | 0.9379 ± 0.0028 (n=3) | 0.9461 ± 0.0026 (n=3) | 0.9796 ± 0.0013 (n=3) |
+
+### Từng seed
+
+| Model | Seed | Test accuracy | Test macro-F1 | Val macro-F1 | Epoch tốt nhất / đã chạy | Máy | Thư mục |
+|---|---|---|---|---|---|---|---|
+| Image-only matched | 42 | 0.9106 | 0.9208 | 0.9437 | 5 / 9 | NVIDIA GeForce RTX 4060 Laptop GPU | `outputs/a3_image_matched_seed42` |
+| Image-only matched | 43 | 0.9069 | 0.9165 | 0.9488 | 7 / 11 | NVIDIA GeForce RTX 4060 Laptop GPU | `outputs/a3_image_matched_seed43` |
+| Image-only matched | 44 | 0.9097 | 0.9198 | 0.9479 | 7 / 11 | NVIDIA GeForce RTX 4060 Laptop GPU | `outputs/a3_image_matched_seed44` |
+| Text-only | 42 | 0.9247 | 0.9357 | 0.9686 | 9 / 13 | suy ra CUDA RTX 4060 (train lại cho kết quả trùng từng bit) | `results/a3/text_only_seed42` |
+| Text-only | 43 | 0.9351 | 0.9444 | 0.9694 | 11 / 15 | CUDA RTX 4060 (hàng chờ scripts/a3_final_queue.sh) | `outputs/a3_text_only_seed43` |
+| Text-only | 44 | 0.9304 | 0.9404 | 0.9693 | 7 / 11 | CUDA RTX 4060 (hàng chờ scripts/a3_final_queue.sh) | `outputs/a3_text_only_seed44` |
+| Simple fusion (CUDA) | 42 | 0.9483 | 0.9547 | 0.9824 | 12 / 15 | cuda | `outputs/a3_fusion/concat_seed42_cuda` |
+| Simple fusion (CUDA) | 43 | 0.9389 | 0.9468 | 0.9781 | 9 / 13 | cuda | `outputs/a3_fusion/concat_seed43_cuda` |
+| Simple fusion (CUDA) | 44 | 0.9379 | 0.9463 | 0.9814 | 11 / 15 | cuda | `outputs/a3_fusion/concat_seed44_cuda` |
+| Fixed gate (g = 0.5, λ = 0.3) | 42 | 0.9360 | 0.9445 | 0.9817 | 11 / 15 | cuda | `outputs/a3_fusion/gated_fixed_lam0.3_seed42` |
+| Fixed gate (g = 0.5, λ = 0.3) | 43 | 0.9407 | 0.9490 | 0.9832 | 11 / 15 | cuda | `outputs/a3_fusion/gated_fixed_lam0.3_seed43` |
+| Fixed gate (g = 0.5, λ = 0.3) | 44 | 0.9436 | 0.9517 | 0.9840 | 11 / 15 | cuda | `outputs/a3_fusion/gated_fixed_lam0.3_seed44` |
+| Gated (vector, λ = 0.3) | 42 | 0.9351 | 0.9436 | 0.9783 | 14 / 15 | cuda | `outputs/a3_fusion/gated_vector_lam0.3_seed42` |
+| Gated (vector, λ = 0.3) | 43 | 0.9379 | 0.9459 | 0.9799 | 11 / 15 | cuda | `outputs/a3_fusion/gated_vector_lam0.3_seed43` |
+| Gated (vector, λ = 0.3) | 44 | 0.9407 | 0.9488 | 0.9808 | 11 / 15 | cuda | `outputs/a3_fusion/gated_vector_lam0.3_seed44` |
+
+## Bảng tham khảo (không dùng để so sánh chính)
+
+| Model | Seed | Test accuracy | Test macro-F1 | Val macro-F1 | Máy | Ghi chú |
+|---|---|---|---|---|---|---|
+| Image-only full fine-tune (cũ) | 42 | 0.8937 | 0.9061 | 0.9652 | NVIDIA GeForce RTX 4060 Laptop GPU | công thức train khác fusion (bảng dưới); `results/a3_image_only/resnet50` |
+| Simple fusion MPS | 42 | 0.9398 | 0.9474 | 0.9841 | mps (AMP tắt) | checkpoint dùng cho `results/a3/analysis/` và `results/a3/ablation/`; `outputs/a3_fusion/concat_seed42` |
+
+## So sánh cách train
+
+| | Image-only cũ (tham khảo) | **Image-only matched** | Text-only | Simple fusion (CUDA) |
+|---|---|---|---|---|
+| Config | `configs/a3_image_only.yaml` | `configs/a3_image_only_matched.yaml` | `configs/a3_text_only.yaml` | `configs/a3_fusion.yaml` |
+| Encoder (pretrained) | ResNet-50 IMAGENET1K_V2 | ResNet-50 IMAGENET1K_V2 | DistilBERT base uncased, mean pooling có mask | ResNet-50 IMAGENET1K_V2 + DistilBERT (cùng `TextEncoder`) |
+| Head | Dropout(0.2) → Linear(2048→12) | Dropout(0.2) → Linear(2048→12) | Dropout(0.1) → Linear(768→12) | Linear(2816→256) → GELU → Dropout(0.2) → Linear(256→12) |
+| Epoch 1–2 | ⚠️ train toàn bộ model | chỉ head | chỉ head | chỉ head |
+| Từ epoch 3 mở | (toàn bộ từ đầu) | layer4 | 2 block cuối DistilBERT | layer4 + 2 block cuối DistilBERT |
+| Luôn đóng băng | — | conv1–layer3 | embedding + 4 block đầu | conv1–layer3; embedding + 4 block đầu |
+| Phần đóng băng khi train | (không có) | eval (BN giữ thống kê) | ⚠️ train (dropout trong block đóng băng vẫn bật) | eval (BN giữ thống kê, dropout tắt) |
+| LR head / encoder | ⚠️ 1e-4 chung | 1e-3 / 2e-5 | 1e-3 / 2e-5 | 1e-3 / 2e-5 |
+| Optimizer, weight decay | AdamW, ⚠️ 1e-4 | AdamW, 0.01 | AdamW, 0.01 | AdamW, 0.01 |
+| Scheduler | ⚠️ cosine theo epoch | cosine theo batch, warmup 0 | cosine theo batch, warmup 0 | cosine theo batch, warmup 0 |
+| Bỏ bước scheduler khi AMP overflow | — | có | — (không có AMP) | có |
+| Grad clip | ⚠️ không | 1.0 | 1.0 | 1.0 |
+| Batch train / eval | 32 / 32 | 32 / 32 | 32 / ⚠️ 128 (chỉ ảnh hưởng tốc độ) | 32 / 32 |
+| Epoch tối đa, patience | 15, ⚠️ không dừng sớm | 15, 4 | 15, 4 | 15, 4 |
+| Chọn checkpoint | val macro-F1 cao nhất | val macro-F1 cao nhất | val macro-F1 cao nhất | val macro-F1 cao nhất |
+| AMP | fp16 (CUDA) | fp16 (CUDA) | ⚠️ không, fp32 | fp16 (CUDA) |
+| RNG xáo trộn train | `Generator` riêng (seed) | `Generator` riêng (seed) | ⚠️ RNG chung của torch | `Generator` riêng (seed) |
+| DataLoader workers | 0 | 0 | 0 | 0 |
+| Máy train | CUDA RTX 4060 Laptop | CUDA RTX 4060 Laptop | seed 42: suy ra CUDA RTX 4060 (train lại cho kết quả trùng từng bit); seed 43, 44: CUDA RTX 4060 | CUDA RTX 4060 Laptop |
+| Seed | 42 | 42, 43, 44 | 42, 43, 44 | 42, 43, 44 |
+| Tiền xử lý ảnh | Letterbox 224 nền trắng + ImageNet normalize; train: lật ngang 0.5, RandomAffine(5°, dịch 3%, scale 0.95–1.05) | giống | — | giống (cùng hàm `image_transform`) |
+| Title | — | — | tokenizer DistilBERT, max_length 96, truncation, pad theo câu dài nhất batch | giống text-only |
+| Số tham số | 23,5 triệu | 23,5 triệu | 66,4 triệu | 90,6 triệu |
+
+⚠️ = khác với công thức chung của fusion.
+
+**Khác biệt nhỏ còn lại giữa text-only và fusion** (text-only không sửa code theo quyết định):
+1. Head: Dropout(0.1) → Linear so với lớp ẩn 256 + GELU + Dropout(0.2) của fusion (khác biệt do kiến trúc).
+2. AMP: text-only train fp32, fusion fp16 trên CUDA; vì vậy text-only cũng không có bước bỏ scheduler khi overflow.
+3. Dropout trong các block DistilBERT đã đóng băng vẫn bật ở text-only (`model.train()` cho cả model), còn fusion để phần đóng băng ở eval.
+4. RNG xáo trộn: text-only dùng RNG chung của torch, fusion dùng `Generator` riêng theo seed (chỉ đổi thứ tự batch, không đổi công thức).
+5. Batch khi đánh giá 128 (chỉ ảnh hưởng tốc độ, không đổi kết quả ngoài sai số số học).
+
+**Khác biệt còn lại giữa image-only matched và nhánh ảnh của fusion:** head (Dropout → Linear so với head chung 2816→256→12 của fusion), và LR head 1e-3 chỉ áp cho `fc`.
+
+## Phân tích modality (test, seed 42)
+
+Bản mới dùng image-only matched + text-only + simple fusion CUDA. Bản cũ giữ nguyên để đối chiếu.
+
+| Bộ model | Thư mục | Accuracy ảnh / title / fusion | Item ảnh và title mâu thuẫn | Fusion đúng trên item mâu thuẫn | Fusion chọn đúng khi chỉ một modality đúng | Fusion theo ảnh / theo title | Nhóm lỗi E |
+|---|---|---|---|---|---|---|---|
+| Mới: image matched + text + fusion CUDA | `results/a3/analysis_matched_seed42` | 0.9106 / 0.9247 / 0.9483 | 100 (9.41%) | 88.0% | 87/99 (87.88%) | 39 / 59 | 10 |
+| Cũ: image full fine-tune + text + fusion MPS | `results/a3/analysis` | 0.8937 / 0.9247 / 0.9398 | 101 (9.5%) | 79.21% | 80/99 (80.81%) | 37 / 63 | 11 |
+| Image cũ + text + fusion CUDA | `results/a3/gated/analysis_simple_seed42_cuda` | 0.8937 / 0.9247 / 0.9483 | 101 (9.5%) | 83.17% | 84/99 (84.85%) | 39 / 61 | 4 |
+
+Nhóm lỗi E: ảnh và title đều đúng nhưng fusion sai. Chi tiết từng bộ trong `summary.md` của thư mục tương ứng.
+

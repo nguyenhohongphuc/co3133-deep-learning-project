@@ -1,0 +1,13 @@
+{
+  "loss": 0.3945639536051064,
+  "accuracy": 0.909689557855127,
+  "macro_f1": 0.9198351965819298,
+  "seconds": 4.557076600030996,
+  "ms_per_sample": 4.286995860800561,
+  "checkpoint_epoch": 7,
+  "parameters": 23532620,
+  "training_seconds": 400.19172479992267,
+  "through_best_only": false,
+  "forward_ms_per_image": 0.8862206250341842,
+  "latency_batch_size": 32
+}

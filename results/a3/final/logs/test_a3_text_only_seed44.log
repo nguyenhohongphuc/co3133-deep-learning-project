@@ -1,0 +1,13 @@
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  16%|█▌        | 16/100 [00:00<00:00, 159.45it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 573.06it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+test: accuracy=0.9304, macro-F1=0.9404 -> outputs\a3_text_only_seed44\evaluation_best_test

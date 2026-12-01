@@ -1,0 +1,8 @@
+{
+  "seed": 44,
+  "best_epoch": 7,
+  "best_val_f1": 0.9693150894014164,
+  "epochs_completed": 11,
+  "params": 66372108,
+  "train_time_s": 120.1
+}

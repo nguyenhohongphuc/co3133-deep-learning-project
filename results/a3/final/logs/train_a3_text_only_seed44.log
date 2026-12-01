@@ -1,0 +1,29 @@
+{'train': 8501, 'validation': 1063, 'test': 1063} | classes: ['BOOT', 'CHAIR', 'FINEEARRING', 'FINENECKLACEBRACELETANKLET', 'FINERING', 'HANDBAG', 'RUG', 'SANDAL', 'SHOES', 'SOFA', 'TABLE', 'WALL_ART']
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 1000.92it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+epoch  1 | train_loss 1.1173 | val_loss 0.6754 | val_acc 0.7921 | val_f1 0.8112
+epoch  2 | train_loss 0.4873 | val_loss 0.5000 | val_acc 0.8401 | val_f1 0.8552
+-> Mở 2 layer cuối của encoder
+epoch  3 | train_loss 0.1906 | val_loss 0.2954 | val_acc 0.9172 | val_f1 0.9276
+epoch  4 | train_loss 0.1205 | val_loss 0.2092 | val_acc 0.9426 | val_f1 0.9491
+epoch  5 | train_loss 0.0900 | val_loss 0.1521 | val_acc 0.9586 | val_f1 0.9628
+epoch  6 | train_loss 0.0704 | val_loss 0.1425 | val_acc 0.9633 | val_f1 0.9671
+epoch  7 | train_loss 0.0575 | val_loss 0.1318 | val_acc 0.9661 | val_f1 0.9693
+epoch  8 | train_loss 0.0491 | val_loss 0.1375 | val_acc 0.9624 | val_f1 0.9661
+epoch  9 | train_loss 0.0433 | val_loss 0.1328 | val_acc 0.9643 | val_f1 0.9677
+epoch 10 | train_loss 0.0353 | val_loss 0.1449 | val_acc 0.9652 | val_f1 0.9685
+epoch 11 | train_loss 0.0341 | val_loss 0.1421 | val_acc 0.9643 | val_f1 0.9674
+Dừng sớm ở epoch 11, tốt nhất là epoch 7
+{'seed': 44, 'best_epoch': 7, 'best_val_f1': 0.9693150894014164, 'epochs_completed': 11, 'params': 66372108, 'train_time_s': 120.1}
+Checkpoint: outputs\a3_text_only_seed44\best.pt
+Đánh giá: python -m scripts.a3_evaluate_text outputs\a3_text_only_seed44\best.pt --split validation|test

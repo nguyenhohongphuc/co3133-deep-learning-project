@@ -1,0 +1,36 @@
+nohup: ignoring input
+[2026-12-01 18:14:02] Bắt đầu hàng chờ bổ sung A3. Python: /c/Users/ASUS/miniconda3/envs/co3133/python.exe
+CUDA: True NVIDIA GeForce RTX 4060 Laptop GPU
+[2026-12-01 18:14:08] START 1 train a3_image_matched_seed42
+[2026-12-01 18:22:01] END   1 train a3_image_matched_seed42 -> ok (473 s, log results/a3/final/logs/train_a3_image_matched_seed42.log)
+[2026-12-01 18:22:01] START 1 test a3_image_matched_seed42
+[2026-12-01 18:22:45] END   1 test a3_image_matched_seed42 -> ok (44 s, log results/a3/final/logs/test_a3_image_matched_seed42.log)
+[2026-12-01 18:22:53] START 1 train a3_image_matched_seed43
+[2026-12-01 18:30:43] END   1 train a3_image_matched_seed43 -> ok (470 s, log results/a3/final/logs/train_a3_image_matched_seed43.log)
+[2026-12-01 18:30:43] START 1 test a3_image_matched_seed43
+[2026-12-01 18:31:16] END   1 test a3_image_matched_seed43 -> ok (33 s, log results/a3/final/logs/test_a3_image_matched_seed43.log)
+[2026-12-01 18:31:23] START 1 train a3_image_matched_seed44
+[2026-12-01 18:39:12] END   1 train a3_image_matched_seed44 -> ok (468 s, log results/a3/final/logs/train_a3_image_matched_seed44.log)
+[2026-12-01 18:39:12] START 1 test a3_image_matched_seed44
+[2026-12-01 18:39:47] END   1 test a3_image_matched_seed44 -> ok (35 s, log results/a3/final/logs/test_a3_image_matched_seed44.log)
+[2026-12-01 18:39:55] START 2 train a3_text_only_seed43
+[2026-12-01 18:43:03] END   2 train a3_text_only_seed43 -> ok (188 s, log results/a3/final/logs/train_a3_text_only_seed43.log)
+[2026-12-01 18:43:03] START 2 test a3_text_only_seed43
+[2026-12-01 18:43:30] END   2 test a3_text_only_seed43 -> ok (26 s, log results/a3/final/logs/test_a3_text_only_seed43.log)
+[2026-12-01 18:43:37] START 2 train a3_text_only_seed44
+[2026-12-01 18:45:59] END   2 train a3_text_only_seed44 -> ok (142 s, log results/a3/final/logs/train_a3_text_only_seed44.log)
+[2026-12-01 18:45:59] START 2 test a3_text_only_seed44
+[2026-12-01 18:46:28] END   2 test a3_text_only_seed44 -> ok (29 s, log results/a3/final/logs/test_a3_text_only_seed44.log)
+[2026-12-01 18:46:36] START 3 train gated_fixed_lam0.3_seed43
+[2026-12-01 18:59:37] END   3 train gated_fixed_lam0.3_seed43 -> ok (781 s, log results/a3/final/logs/train_gated_fixed_lam0.3_seed43.log)
+[2026-12-01 18:59:37] START 3 test gated_fixed_lam0.3_seed43
+[2026-12-01 19:00:14] END   3 test gated_fixed_lam0.3_seed43 -> ok (37 s, log results/a3/final/logs/test_gated_fixed_lam0.3_seed43.log)
+[2026-12-01 19:00:22] START 3 train gated_fixed_lam0.3_seed44
+[2026-12-01 19:12:43] END   3 train gated_fixed_lam0.3_seed44 -> ok (741 s, log results/a3/final/logs/train_gated_fixed_lam0.3_seed44.log)
+[2026-12-01 19:12:43] START 3 test gated_fixed_lam0.3_seed44
+[2026-12-01 19:13:17] END   3 test gated_fixed_lam0.3_seed44 -> ok (33 s, log results/a3/final/logs/test_gated_fixed_lam0.3_seed44.log)
+[2026-12-01 19:13:24] START 4 analysis analysis_matched_seed42
+[2026-12-01 19:13:38] END   4 analysis analysis_matched_seed42 -> ok (14 s, log results/a3/final/logs/analysis_analysis_matched_seed42.log)
+[2026-12-01 19:13:38] START 5 summary final_summary
+[2026-12-01 19:13:46] END   5 summary final_summary -> ok (8 s, log results/a3/final/logs/summary_final_summary.log)
+[2026-12-01 19:13:46] Hàng chờ xong. Xem results/a3/FINAL_SUMMARY.md

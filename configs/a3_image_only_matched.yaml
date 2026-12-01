@@ -1,0 +1,35 @@
+# Image-only "matched" cho A3: cùng công thức train với nhánh ảnh của simple fusion (configs/a3_fusion.yaml),
+# để so image-only với text-only/fusion mà không lẫn khác biệt về cách train. Config cũ (a3_image_only.yaml,
+# fine-tune toàn bộ, 1 learning rate) giữ nguyên làm tham khảo.
+#   - epoch 1–2: đóng băng toàn bộ ResNet, chỉ train head
+#   - từ epoch 3: mở layer4; conv1–layer3 đóng băng suốt, phần đóng băng ở chế độ eval (BN giữ thống kê)
+#   - head như image-only cũ: Dropout(0.2) -> Linear(2048 -> 12)
+# Train:    python -m scripts.a3_train_image configs/a3_image_only_matched.yaml --workers 0 --seed 42 --output-dir outputs/a3_image_matched_seed42
+# Evaluate: python -m scripts.a3_evaluate_image configs/a3_image_only_matched.yaml --output-dir outputs/a3_image_matched_seed42
+
+seed: 42
+
+data:
+  split_dir: data/processed/abo
+  image_root: data/raw/abo/images/small
+  image_size: 224
+  workers: 0              # như fusion; script train mặc định --workers 4, nên truyền --workers 0
+
+model:
+  backbone: resnet50      # ResNet50_Weights.DEFAULT = IMAGENET1K_V2, như fusion
+  dropout: 0.2
+
+train:
+  batch_size: 32
+  epochs: 15
+  freeze_epochs: 2        # 2 epoch đầu chỉ train head
+  unfreeze: layer4        # sau đó mở layer4 (stage cuối của ResNet)
+  lr_head: 1.0e-3
+  lr_encoder: 2.0e-5
+  weight_decay: 0.01
+  scheduler: cosine_step  # cosine theo batch, warmup 0 (như fusion)
+  grad_clip: 1.0
+  patience: 4             # 4 epoch không cải thiện val macro-F1 thì dừng
+  amp: true               # chỉ bật trên CUDA
+
+output_dir: outputs/a3_image_matched_seed42

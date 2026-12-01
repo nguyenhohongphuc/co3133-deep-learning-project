@@ -1,0 +1,299 @@
+{
+  "accuracy": 0.940733772342427,
+  "macro_f1": 0.9490040309424387,
+  "samples": 1063,
+  "per_class": [
+    {
+      "label": 0,
+      "precision": 0.87,
+      "recall": 0.9560439560439561,
+      "f1": 0.9109947643979057,
+      "support": 91,
+      "class_name": "BOOT"
+    },
+    {
+      "label": 1,
+      "precision": 0.9354838709677419,
+      "recall": 0.928,
+      "f1": 0.9317269076305221,
+      "support": 125,
+      "class_name": "CHAIR"
+    },
+    {
+      "label": 2,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 72,
+      "class_name": "FINEEARRING"
+    },
+    {
+      "label": 3,
+      "precision": 0.9791666666666666,
+      "recall": 1.0,
+      "f1": 0.9894736842105263,
+      "support": 94,
+      "class_name": "FINENECKLACEBRACELETANKLET"
+    },
+    {
+      "label": 4,
+      "precision": 1.0,
+      "recall": 0.9777777777777777,
+      "f1": 0.9887640449438202,
+      "support": 90,
+      "class_name": "FINERING"
+    },
+    {
+      "label": 5,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 68,
+      "class_name": "HANDBAG"
+    },
+    {
+      "label": 6,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 82,
+      "class_name": "RUG"
+    },
+    {
+      "label": 7,
+      "precision": 0.8172043010752689,
+      "recall": 0.8941176470588236,
+      "f1": 0.8539325842696629,
+      "support": 85,
+      "class_name": "SANDAL"
+    },
+    {
+      "label": 8,
+      "precision": 0.8796296296296297,
+      "recall": 0.76,
+      "f1": 0.8154506437768241,
+      "support": 125,
+      "class_name": "SHOES"
+    },
+    {
+      "label": 9,
+      "precision": 0.9081632653061225,
+      "recall": 0.9175257731958762,
+      "f1": 0.9128205128205128,
+      "support": 97,
+      "class_name": "SOFA"
+    },
+    {
+      "label": 10,
+      "precision": 0.9866666666666667,
+      "recall": 1.0,
+      "f1": 0.9932885906040269,
+      "support": 74,
+      "class_name": "TABLE"
+    },
+    {
+      "label": 11,
+      "precision": 1.0,
+      "recall": 0.9833333333333333,
+      "f1": 0.9915966386554622,
+      "support": 60,
+      "class_name": "WALL_ART"
+    }
+  ],
+  "confusion_matrix": [
+    [
+      87,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      116,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      9,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      72,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      94,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      88,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      68,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      82,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      76,
+      9,
+      0,
+      0,
+      0
+    ],
+    [
+      13,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      17,
+      95,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      89,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      74,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      59
+    ]
+  ],
+  "loss": 0.33765421526003647,
+  "seconds": 5.8408580999821424,
+  "objective": 0.5152795036758804,
+  "checkpoint_epoch": 11,
+  "classes": [
+    "BOOT",
+    "CHAIR",
+    "FINEEARRING",
+    "FINENECKLACEBRACELETANKLET",
+    "FINERING",
+    "HANDBAG",
+    "RUG",
+    "SANDAL",
+    "SHOES",
+    "SOFA",
+    "TABLE",
+    "WALL_ART"
+  ],
+  "device": "cuda",
+  "parameters": 90629220,
+  "gate": {
+    "mean": 0.5,
+    "std": 0.0,
+    "min": 0.5,
+    "max": 0.5
+  }
+}
