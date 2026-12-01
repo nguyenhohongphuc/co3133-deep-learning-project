@@ -1,0 +1,9 @@
+image_correct,text_correct,fusion_correct,group,description,count,percent,unique_images
+True,True,True,both_correct,"Cả ảnh và title đúng, fusion đúng",916,86.17,768
+True,True,False,both_correct_fusion_wrong,"Cả ảnh và title đúng, fusion sai",10,0.94,6
+True,False,True,image_rescue,"Bổ trợ: chỉ ảnh đúng, fusion đúng",35,3.29,21
+True,False,False,image_right_fusion_wrong,"Mâu thuẫn: chỉ ảnh đúng, fusion sai",7,0.66,5
+False,True,True,text_rescue,"Bổ trợ: chỉ title đúng, fusion đúng",52,4.89,32
+False,True,False,text_right_fusion_wrong,"Mâu thuẫn: chỉ title đúng, fusion sai",5,0.47,4
+False,False,True,fusion_only,"Cả ảnh và title sai, fusion đúng",5,0.47,5
+False,False,False,all_wrong,Cả ba đều sai,33,3.1,29

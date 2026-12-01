@@ -1,0 +1,51 @@
+{
+  "config": {
+    "image_root": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\data\\raw\\abo\\images\\small",
+    "split_dir": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\data\\processed\\abo",
+    "output_dir": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\outputs\\a3_image_matched_seed44",
+    "backbone": "resnet50",
+    "image_size": 224,
+    "batch_size": 32,
+    "workers": 0,
+    "epochs": 15,
+    "lr": null,
+    "weight_decay": 0.01,
+    "dropout": 0.2,
+    "seed": 44,
+    "amp": true,
+    "freeze_epochs": 2,
+    "unfreeze": "layer4",
+    "lr_head": 0.001,
+    "lr_encoder": 2e-05,
+    "scheduler": "cosine_step",
+    "grad_clip": 1.0,
+    "patience": 4
+  },
+  "fingerprint": {
+    "train.csv": "1d29006f8d7b749bfb68103805b3ea07a01ca40ee3b723e819c7e5f5365a64b2",
+    "validation.csv": "693c080dbb93afb9721b8d30984b528eb6c0cddaad2dbfc33233ae8944aec4d6",
+    "test.csv": "20d32425e28565b136f55d9eb2a6a21380a5ad784d33e0482439610d34bbefe0",
+    "labels.json": "5b4f4c88a5848499fffb63bf5247d070a4b9ae0ede1a93da1cf14d0dc273f690"
+  },
+  "labels": {
+    "BOOT": 0,
+    "CHAIR": 1,
+    "FINEEARRING": 2,
+    "FINENECKLACEBRACELETANKLET": 3,
+    "FINERING": 4,
+    "HANDBAG": 5,
+    "RUG": 6,
+    "SANDAL": 7,
+    "SHOES": 8,
+    "SOFA": 9,
+    "TABLE": 10,
+    "WALL_ART": 11
+  },
+  "torch": "2.14.1+cu126",
+  "torchvision": "0.29.1+cu126",
+  "python": "3.10.21",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "git_commit": "a3d41535a27eeb35b01810c684dfa83901bbb973",
+  "parameters": 23532620
+}

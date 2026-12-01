@@ -1,0 +1,210 @@
+Device: cuda | split counts: {'train': 8501, 'validation': 1063, 'test': 1063}
+Loading pretrained ResNet50 and DistilBERT...
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 1191.23it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+Starting epoch 1/15 (head-only)
+Train 25/266 | loss 1.1800 | 260.1 pairs/s
+Train 50/266 | loss 0.7362 | 280.7 pairs/s
+Train 75/266 | loss 0.5644 | 287.9 pairs/s
+Train 100/266 | loss 0.4755 | 292.4 pairs/s
+Train 125/266 | loss 0.4095 | 295.6 pairs/s
+Train 150/266 | loss 0.3704 | 297.4 pairs/s
+Train 175/266 | loss 0.3475 | 298.6 pairs/s
+Train 200/266 | loss 0.3247 | 299.6 pairs/s
+Train 225/266 | loss 0.3063 | 300.4 pairs/s
+Train 250/266 | loss 0.2905 | 301.3 pairs/s
+Train 266/266 | loss 0.2812 | 301.7 pairs/s
+Validate 25/34 | loss 0.1794 | 343.4 pairs/s
+Validate 34/34 | loss 0.1884 | 346.0 pairs/s
+Epoch 1/15 | loss 0.2812 | val macro-F1 0.9544 | best 0.9544
+Starting epoch 2/15 (head-only)
+Train 25/266 | loss 0.1114 | 331.2 pairs/s
+Train 50/266 | loss 0.0975 | 333.5 pairs/s
+Train 75/266 | loss 0.1014 | 333.1 pairs/s
+Train 100/266 | loss 0.0984 | 335.2 pairs/s
+Train 125/266 | loss 0.1032 | 336.0 pairs/s
+Train 150/266 | loss 0.1003 | 335.5 pairs/s
+Train 175/266 | loss 0.0982 | 335.4 pairs/s
+Train 200/266 | loss 0.0990 | 335.6 pairs/s
+Train 225/266 | loss 0.0985 | 334.4 pairs/s
+Train 250/266 | loss 0.0976 | 332.7 pairs/s
+Train 266/266 | loss 0.1003 | 329.6 pairs/s
+Validate 25/34 | loss 0.1321 | 155.5 pairs/s
+Validate 34/34 | loss 0.1550 | 139.1 pairs/s
+Epoch 2/15 | loss 0.1003 | val macro-F1 0.9510 | best 0.9544
+Starting epoch 3/15 (finetune)
+Train 25/266 | loss 0.0896 | 90.9 pairs/s
+Train 50/266 | loss 0.1088 | 94.7 pairs/s
+Train 75/266 | loss 0.0985 | 97.0 pairs/s
+Train 100/266 | loss 0.0986 | 99.0 pairs/s
+Train 125/266 | loss 0.0924 | 100.2 pairs/s
+Train 150/266 | loss 0.0871 | 101.1 pairs/s
+Train 175/266 | loss 0.0849 | 102.0 pairs/s
+Train 200/266 | loss 0.0851 | 102.7 pairs/s
+Train 225/266 | loss 0.0843 | 103.4 pairs/s
+Train 250/266 | loss 0.0804 | 104.1 pairs/s
+Train 266/266 | loss 0.0817 | 104.4 pairs/s
+Validate 25/34 | loss 0.1818 | 196.2 pairs/s
+Validate 34/34 | loss 0.1876 | 222.8 pairs/s
+Epoch 3/15 | loss 0.0817 | val macro-F1 0.9463 | best 0.9544
+Starting epoch 4/15 (finetune)
+Train 25/266 | loss 0.0493 | 274.9 pairs/s
+Train 50/266 | loss 0.0483 | 274.8 pairs/s
+Train 75/266 | loss 0.0430 | 275.3 pairs/s
+Train 100/266 | loss 0.0406 | 275.2 pairs/s
+Train 125/266 | loss 0.0432 | 275.3 pairs/s
+Train 150/266 | loss 0.0440 | 275.5 pairs/s
+Train 175/266 | loss 0.0431 | 275.4 pairs/s
+Train 200/266 | loss 0.0438 | 275.3 pairs/s
+Train 225/266 | loss 0.0442 | 274.9 pairs/s
+Train 250/266 | loss 0.0445 | 274.9 pairs/s
+Train 266/266 | loss 0.0462 | 274.7 pairs/s
+Validate 25/34 | loss 0.1622 | 378.8 pairs/s
+Validate 34/34 | loss 0.1621 | 381.1 pairs/s
+Epoch 4/15 | loss 0.0462 | val macro-F1 0.9647 | best 0.9647
+Starting epoch 5/15 (finetune)
+Train 25/266 | loss 0.0250 | 267.8 pairs/s
+Train 50/266 | loss 0.0163 | 267.9 pairs/s
+Train 75/266 | loss 0.0156 | 270.4 pairs/s
+Train 100/266 | loss 0.0205 | 271.1 pairs/s
+Train 125/266 | loss 0.0238 | 271.1 pairs/s
+Train 150/266 | loss 0.0253 | 269.9 pairs/s
+Train 175/266 | loss 0.0270 | 270.2 pairs/s
+Train 200/266 | loss 0.0303 | 269.4 pairs/s
+Train 225/266 | loss 0.0321 | 270.1 pairs/s
+Train 250/266 | loss 0.0307 | 270.1 pairs/s
+Train 266/266 | loss 0.0317 | 270.2 pairs/s
+Validate 25/34 | loss 0.1519 | 376.9 pairs/s
+Validate 34/34 | loss 0.1581 | 377.2 pairs/s
+Epoch 5/15 | loss 0.0317 | val macro-F1 0.9645 | best 0.9647
+Starting epoch 6/15 (finetune)
+Train 25/266 | loss 0.0248 | 266.8 pairs/s
+Train 50/266 | loss 0.0242 | 270.8 pairs/s
+Train 75/266 | loss 0.0199 | 272.5 pairs/s
+Train 100/266 | loss 0.0172 | 272.5 pairs/s
+Train 125/266 | loss 0.0175 | 273.1 pairs/s
+Train 150/266 | loss 0.0168 | 273.2 pairs/s
+Train 175/266 | loss 0.0160 | 273.3 pairs/s
+Train 200/266 | loss 0.0181 | 273.6 pairs/s
+Train 225/266 | loss 0.0170 | 273.4 pairs/s
+Train 250/266 | loss 0.0186 | 273.2 pairs/s
+Train 266/266 | loss 0.0180 | 272.9 pairs/s
+Validate 25/34 | loss 0.1340 | 377.8 pairs/s
+Validate 34/34 | loss 0.1568 | 378.1 pairs/s
+Epoch 6/15 | loss 0.0180 | val macro-F1 0.9699 | best 0.9699
+Starting epoch 7/15 (finetune)
+Train 25/266 | loss 0.0153 | 257.0 pairs/s
+Train 50/266 | loss 0.0137 | 263.7 pairs/s
+Train 75/266 | loss 0.0111 | 265.7 pairs/s
+Train 100/266 | loss 0.0129 | 265.8 pairs/s
+Train 125/266 | loss 0.0116 | 266.0 pairs/s
+Train 150/266 | loss 0.0110 | 265.9 pairs/s
+Train 175/266 | loss 0.0109 | 267.4 pairs/s
+Train 200/266 | loss 0.0118 | 268.4 pairs/s
+Train 225/266 | loss 0.0118 | 268.2 pairs/s
+Train 250/266 | loss 0.0129 | 268.9 pairs/s
+Train 266/266 | loss 0.0126 | 269.2 pairs/s
+Validate 25/34 | loss 0.1079 | 370.5 pairs/s
+Validate 34/34 | loss 0.1524 | 371.1 pairs/s
+Epoch 7/15 | loss 0.0126 | val macro-F1 0.9716 | best 0.9716
+Starting epoch 8/15 (finetune)
+Train 25/266 | loss 0.0034 | 265.2 pairs/s
+Train 50/266 | loss 0.0028 | 267.8 pairs/s
+Train 75/266 | loss 0.0067 | 269.0 pairs/s
+Train 100/266 | loss 0.0070 | 269.2 pairs/s
+Train 125/266 | loss 0.0085 | 269.7 pairs/s
+Train 150/266 | loss 0.0079 | 269.9 pairs/s
+Train 175/266 | loss 0.0082 | 270.6 pairs/s
+Train 200/266 | loss 0.0072 | 270.7 pairs/s
+Train 225/266 | loss 0.0082 | 271.1 pairs/s
+Train 250/266 | loss 0.0081 | 271.6 pairs/s
+Train 266/266 | loss 0.0077 | 271.7 pairs/s
+Validate 25/34 | loss 0.1262 | 374.3 pairs/s
+Validate 34/34 | loss 0.1570 | 377.2 pairs/s
+Epoch 8/15 | loss 0.0077 | val macro-F1 0.9751 | best 0.9751
+Starting epoch 9/15 (finetune)
+Train 25/266 | loss 0.0008 | 266.3 pairs/s
+Train 50/266 | loss 0.0011 | 269.4 pairs/s
+Train 75/266 | loss 0.0010 | 270.4 pairs/s
+Train 100/266 | loss 0.0017 | 269.3 pairs/s
+Train 125/266 | loss 0.0025 | 270.3 pairs/s
+Train 150/266 | loss 0.0027 | 271.1 pairs/s
+Train 175/266 | loss 0.0037 | 271.7 pairs/s
+Train 200/266 | loss 0.0050 | 271.9 pairs/s
+Train 225/266 | loss 0.0053 | 272.6 pairs/s
+Train 250/266 | loss 0.0052 | 273.0 pairs/s
+Train 266/266 | loss 0.0052 | 273.0 pairs/s
+Validate 25/34 | loss 0.1108 | 379.6 pairs/s
+Validate 34/34 | loss 0.1495 | 381.0 pairs/s
+Epoch 9/15 | loss 0.0052 | val macro-F1 0.9781 | best 0.9781
+Starting epoch 10/15 (finetune)
+Train 25/266 | loss 0.0028 | 266.6 pairs/s
+Train 50/266 | loss 0.0044 | 269.1 pairs/s
+Train 75/266 | loss 0.0036 | 271.5 pairs/s
+Train 100/266 | loss 0.0032 | 272.5 pairs/s
+Train 125/266 | loss 0.0029 | 272.9 pairs/s
+Train 150/266 | loss 0.0041 | 273.7 pairs/s
+Train 175/266 | loss 0.0041 | 273.0 pairs/s
+Train 200/266 | loss 0.0040 | 273.2 pairs/s
+Train 225/266 | loss 0.0043 | 273.3 pairs/s
+Train 250/266 | loss 0.0040 | 273.2 pairs/s
+Train 266/266 | loss 0.0038 | 273.1 pairs/s
+Validate 25/34 | loss 0.1380 | 373.7 pairs/s
+Validate 34/34 | loss 0.1684 | 376.1 pairs/s
+Epoch 10/15 | loss 0.0038 | val macro-F1 0.9774 | best 0.9781
+Starting epoch 11/15 (finetune)
+Train 25/266 | loss 0.0027 | 265.2 pairs/s
+Train 50/266 | loss 0.0015 | 270.2 pairs/s
+Train 75/266 | loss 0.0014 | 271.4 pairs/s
+Train 100/266 | loss 0.0015 | 271.9 pairs/s
+Train 125/266 | loss 0.0015 | 272.6 pairs/s
+Train 150/266 | loss 0.0014 | 273.0 pairs/s
+Train 175/266 | loss 0.0020 | 272.3 pairs/s
+Train 200/266 | loss 0.0022 | 272.5 pairs/s
+Train 225/266 | loss 0.0020 | 272.8 pairs/s
+Train 250/266 | loss 0.0022 | 272.3 pairs/s
+Train 266/266 | loss 0.0022 | 272.3 pairs/s
+Validate 25/34 | loss 0.1208 | 378.4 pairs/s
+Validate 34/34 | loss 0.1715 | 378.6 pairs/s
+Epoch 11/15 | loss 0.0022 | val macro-F1 0.9764 | best 0.9781
+Starting epoch 12/15 (finetune)
+Train 25/266 | loss 0.0013 | 270.4 pairs/s
+Train 50/266 | loss 0.0011 | 270.7 pairs/s
+Train 75/266 | loss 0.0020 | 272.1 pairs/s
+Train 100/266 | loss 0.0017 | 271.3 pairs/s
+Train 125/266 | loss 0.0014 | 271.3 pairs/s
+Train 150/266 | loss 0.0013 | 269.4 pairs/s
+Train 175/266 | loss 0.0012 | 270.0 pairs/s
+Train 200/266 | loss 0.0011 | 270.5 pairs/s
+Train 225/266 | loss 0.0012 | 270.9 pairs/s
+Train 250/266 | loss 0.0011 | 271.0 pairs/s
+Train 266/266 | loss 0.0011 | 271.2 pairs/s
+Validate 25/34 | loss 0.1346 | 375.0 pairs/s
+Validate 34/34 | loss 0.1754 | 376.7 pairs/s
+Epoch 12/15 | loss 0.0011 | val macro-F1 0.9758 | best 0.9781
+Starting epoch 13/15 (finetune)
+Train 25/266 | loss 0.0004 | 268.4 pairs/s
+Train 50/266 | loss 0.0009 | 270.4 pairs/s
+Train 75/266 | loss 0.0014 | 271.4 pairs/s
+Train 100/266 | loss 0.0016 | 270.1 pairs/s
+Train 125/266 | loss 0.0013 | 270.8 pairs/s
+Train 150/266 | loss 0.0015 | 271.0 pairs/s
+Train 175/266 | loss 0.0014 | 271.8 pairs/s
+Train 200/266 | loss 0.0013 | 272.1 pairs/s
+Train 225/266 | loss 0.0012 | 272.1 pairs/s
+Train 250/266 | loss 0.0012 | 272.4 pairs/s
+Train 266/266 | loss 0.0011 | 272.5 pairs/s
+Validate 25/34 | loss 0.1296 | 374.8 pairs/s
+Validate 34/34 | loss 0.1717 | 376.4 pairs/s
+Epoch 13/15 | loss 0.0011 | val macro-F1 0.9775 | best 0.9781
+Saved run: D:\course_hcmut\hk261\Deep Learning and Its Applications\Assignment\outputs\a3_fusion\concat_seed43_cuda

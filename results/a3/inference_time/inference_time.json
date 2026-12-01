@@ -1,0 +1,75 @@
+{
+  "environment": {
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "torch": "2.14.1+cu126",
+    "repeats": 3,
+    "workers": 0
+  },
+  "rows": [
+    {
+      "model": "Image-only matched",
+      "checkpoint": "outputs/a3_image_matched_seed42/best.pt",
+      "samples": 1063,
+      "batch_size": 32,
+      "amp_fp16": true,
+      "end_to_end_seconds_median": 2.8375483999261633,
+      "end_to_end_seconds_all": [
+        2.928588300012052,
+        2.823442699969746,
+        2.8375483999261633
+      ],
+      "end_to_end_ms_per_sample": 2.6693776104667575,
+      "forward_ms_per_sample": 0.8834831251078867,
+      "parameters": 23532620
+    },
+    {
+      "model": "Text-only",
+      "checkpoint": "results/a3/text_only_seed42/best.pt",
+      "samples": 1063,
+      "batch_size": 32,
+      "amp_fp16": false,
+      "end_to_end_seconds_median": 0.5128140000160784,
+      "end_to_end_seconds_all": [
+        0.6742243999615312,
+        0.5128140000160784,
+        0.5097271000267938
+      ],
+      "end_to_end_ms_per_sample": 0.4824214487451349,
+      "forward_ms_per_sample": 0.47204453130689217,
+      "parameters": 66372108
+    },
+    {
+      "model": "Simple fusion (CUDA)",
+      "checkpoint": "outputs/a3_fusion/concat_seed42_cuda/best.pt",
+      "samples": 1063,
+      "batch_size": 32,
+      "amp_fp16": true,
+      "end_to_end_seconds_median": 3.888460199930705,
+      "end_to_end_seconds_all": [
+        4.115463100024499,
+        3.888460199930705,
+        3.3465334000065923
+      ],
+      "end_to_end_ms_per_sample": 3.6580058324842004,
+      "forward_ms_per_sample": 1.306346562341787,
+      "parameters": 90595148
+    },
+    {
+      "model": "Gated (vector, λ = 0.3)",
+      "checkpoint": "outputs/a3_fusion/gated_vector_lam0.3_seed42/best.pt",
+      "samples": 1063,
+      "batch_size": 32,
+      "amp_fp16": true,
+      "end_to_end_seconds_median": 3.8669626000337303,
+      "end_to_end_seconds_all": [
+        3.879172599990852,
+        3.8669626000337303,
+        3.8513430000748485
+      ],
+      "end_to_end_ms_per_sample": 3.6377823142368113,
+      "forward_ms_per_sample": 1.3700156248887652,
+      "parameters": 90678820
+    }
+  ]
+}

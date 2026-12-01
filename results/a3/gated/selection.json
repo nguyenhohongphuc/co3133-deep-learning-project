@@ -1,0 +1,35 @@
+{
+  "rule": "max val macro-F1 trên lưới seed 42; không dùng test",
+  "candidates": [
+    {
+      "name": "gated_scalar_lam0.3_seed42",
+      "gate": "scalar",
+      "aux_weight": 0.3,
+      "val_macro_f1": 0.9455933278008377
+    },
+    {
+      "name": "gated_scalar_lam1.0_seed42",
+      "gate": "scalar",
+      "aux_weight": 1.0,
+      "val_macro_f1": 0.9483381014584632
+    },
+    {
+      "name": "gated_vector_lam0.3_seed42",
+      "gate": "vector",
+      "aux_weight": 0.3,
+      "val_macro_f1": 0.9782775650774133
+    },
+    {
+      "name": "gated_vector_lam1.0_seed42",
+      "gate": "vector",
+      "aux_weight": 1.0,
+      "val_macro_f1": 0.9765316689941553
+    }
+  ],
+  "chosen": "gated_vector_lam0.3_seed42",
+  "gate": "vector",
+  "aux_weight": 0.3,
+  "val_macro_f1": 0.9782775650774133,
+  "fixed": "gated_fixed_lam0.3_seed42",
+  "chosen_base": "gated_vector_lam0.3"
+}

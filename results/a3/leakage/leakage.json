@@ -1,0 +1,115 @@
+{
+  "split_unit": "group_id",
+  "groups": {
+    "train": 4181,
+    "validation": 550,
+    "test": 555
+  },
+  "exact_overlap": [
+    {
+      "column": "item_id",
+      "train∩validation": 0,
+      "train∩test": 0,
+      "validation∩test": 0
+    },
+    {
+      "column": "image_id",
+      "train∩validation": 0,
+      "train∩test": 0,
+      "validation∩test": 0
+    },
+    {
+      "column": "group_id",
+      "train∩validation": 0,
+      "train∩test": 0,
+      "validation∩test": 0
+    },
+    {
+      "column": "phash",
+      "train∩validation": 0,
+      "train∩test": 0,
+      "validation∩test": 0
+    },
+    {
+      "column": "image_sha256",
+      "train∩validation": 0,
+      "train∩test": 0,
+      "validation∩test": 0
+    },
+    {
+      "column": "pixel_sha256",
+      "train∩validation": 0,
+      "train∩test": 0,
+      "validation∩test": 0
+    },
+    {
+      "column": "image_path",
+      "train∩validation": 0,
+      "train∩test": 0,
+      "validation∩test": 0
+    },
+    {
+      "column": "title_normalized",
+      "train∩validation": 0,
+      "train∩test": 0,
+      "validation∩test": 0
+    }
+  ],
+  "phash_min_distance": {
+    "train–validation": {
+      "min": 6,
+      "pairs<=4": 0,
+      "pairs<=6": 348
+    },
+    "train–test": {
+      "min": 6,
+      "pairs<=4": 0,
+      "pairs<=6": 354
+    },
+    "validation–test": {
+      "min": 6,
+      "pairs<=4": 0,
+      "pairs<=6": 69
+    }
+  },
+  "group_radius": 4,
+  "near_threshold": 6,
+  "near_items": {
+    "validation": 143,
+    "test": 116
+  },
+  "near_same_class_pct": {
+    "validation": 95.1048951048951,
+    "test": 87.06896551724138
+  },
+  "examples": [
+    "variant_pendant_peridot_citrine",
+    "variant_earring_peridot_citrine",
+    "same_brand_laptop_bag",
+    "same_style_boots"
+  ],
+  "ranking": {
+    "full_macro_f1": [
+      "Simple fusion (CUDA)",
+      "Gated (vector, λ = 0.3)",
+      "Text-only",
+      "Image-only matched"
+    ],
+    "without_near_macro_f1": [
+      "Simple fusion (CUDA)",
+      "Gated (vector, λ = 0.3)",
+      "Text-only",
+      "Image-only matched"
+    ]
+  },
+  "fusion_beats_all_seeds": {
+    "full_macro_f1": {
+      "Image-only matched": true,
+      "Text-only": true
+    },
+    "without_near_macro_f1": {
+      "Image-only matched": true,
+      "Text-only": true
+    }
+  }
+}

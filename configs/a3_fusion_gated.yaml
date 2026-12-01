@@ -1,0 +1,32 @@
+# Improved fusion (gated) cho A3. Mọi thứ giống configs/a3_fusion.yaml (encoder, split, tiền xử lý, optimizer,
+# số epoch, seed), chỉ khác phần fusion: model.fusion, model.gate, model.gate_hidden, train.aux_weight.
+# Train:    python -m scripts.a3_train_fusion configs/a3_fusion_gated.yaml --set train.aux_weight=0.3 model.gate=scalar
+# Evaluate: python -m scripts.a3_evaluate_fusion <output_dir>/best.pt --split validation|test
+seed: 42
+data:
+  dir: data/processed/abo
+  image_root: .
+  max_length: 96
+  workers: 0
+model:
+  name: distilbert/distilbert-base-uncased
+  revision: null
+  image_weights: IMAGENET1K_V2
+  hidden_dim: 256          # số chiều chung sau khi chiếu ảnh (2048) và title (768)
+  dropout: 0.2
+  fusion: gated            # concat = simple fusion
+  gate: scalar             # scalar: g [B,1]; vector: g [B,256]; fixed: g = 0.5 (ablation)
+  gate_hidden: 64          # MLP của gate: (2*256 + 2) -> 64 -> 1 hoặc 256
+train:
+  batch_size: 32
+  epochs: 15
+  freeze_epochs: 2
+  unfreeze_last: 2
+  lr_head: 1.0e-3          # áp dụng cho phép chiếu, đầu phụ, gate, classifier
+  lr_encoder: 2.0e-5
+  weight_decay: 0.01
+  grad_clip: 1.0
+  patience: 4
+  amp: true
+  aux_weight: 0.3          # λ: loss = CE(fusion) + λ * (CE(aux ảnh) + CE(aux title))
+output_dir: outputs/a3_fusion/gated_seed42

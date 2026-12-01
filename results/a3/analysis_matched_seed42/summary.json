@@ -1,0 +1,189 @@
+{
+  "n_test": 1063,
+  "metrics_check": {
+    "image": {
+      "accuracy": 0.9106302916274694,
+      "macro_f1": 0.9207833945763699,
+      "stored_accuracy": 0.9106302916274694,
+      "stored_macro_f1": 0.9207833945763699,
+      "matches_stored": true
+    },
+    "text": {
+      "accuracy": 0.9247412982126059,
+      "macro_f1": 0.9356515136144798,
+      "stored_accuracy": 0.9247412982126059,
+      "stored_macro_f1": 0.9356515136144798,
+      "matches_stored": true
+    },
+    "fusion": {
+      "accuracy": 0.9482596425211665,
+      "macro_f1": 0.9546583043560961,
+      "stored_accuracy": 0.9482596425211665,
+      "stored_macro_f1": 0.9546583043560961,
+      "matches_stored": true
+    }
+  },
+  "agreement": {
+    "both_correct": 916,
+    "both_correct_fusion_wrong": 10,
+    "image_rescue": 35,
+    "image_right_fusion_wrong": 7,
+    "text_rescue": 52,
+    "text_right_fusion_wrong": 5,
+    "fusion_only": 5,
+    "all_wrong": 33
+  },
+  "fusion_vs_image": {
+    "fusion_fixes": 57,
+    "fusion_breaks": 17,
+    "net": 40
+  },
+  "fusion_vs_text": {
+    "fusion_fixes": 40,
+    "fusion_breaks": 15,
+    "net": 25
+  },
+  "oracle_either_unimodal_correct": 1025,
+  "oracle_accuracy": 0.9643,
+  "conflict": {
+    "n_conflict": 100,
+    "percent_conflict": 9.41,
+    "fusion_follows": {
+      "image": 39,
+      "text": 59,
+      "neither": 2
+    },
+    "fusion_accuracy_on_conflict": 88.0,
+    "n_exactly_one_right": 99,
+    "fusion_picks_the_right_one": 87,
+    "fusion_picks_the_right_one_percent": 87.88,
+    "more_confident_unimodal_is_right": 84,
+    "more_confident_unimodal_is_right_percent": 84.85,
+    "n_agree": 963,
+    "agree_accuracy": 96.16,
+    "fusion_overrides_agreement": 14
+  },
+  "confidence": {
+    "fusion_conf_correct": 0.9927,
+    "fusion_conf_wrong": 0.9415,
+    "fusion_conf_on_conflict": 0.9412,
+    "fusion_conf_on_agree": 0.9951
+  },
+  "n_fusion_errors": 55,
+  "unique_images_fusion_errors": 42,
+  "fusion_error_groups": [
+    {
+      "code": "A",
+      "name": "Cả ba sai, cùng một lớp",
+      "definition": "Ảnh, title và fusion đều sai và cùng đoán một lớp.",
+      "items": 33,
+      "images": 29,
+      "fusion_follows": {
+        "both": 33,
+        "image": 0,
+        "text": 0,
+        "neither": 0
+      }
+    },
+    {
+      "code": "B",
+      "name": "Cả ba sai, không cùng một lớp",
+      "definition": "Ảnh, title và fusion đều sai, nhưng ít nhất hai model đoán lớp khác nhau.",
+      "items": 0,
+      "images": 0,
+      "fusion_follows": {
+        "both": 0,
+        "image": 0,
+        "text": 0,
+        "neither": 0
+      }
+    },
+    {
+      "code": "C",
+      "name": "Chỉ ảnh đúng, fusion sai",
+      "definition": "Image-only đúng, text-only sai, fusion sai.",
+      "items": 7,
+      "images": 5,
+      "fusion_follows": {
+        "both": 0,
+        "image": 0,
+        "text": 7,
+        "neither": 0
+      }
+    },
+    {
+      "code": "D",
+      "name": "Chỉ title đúng, fusion sai",
+      "definition": "Text-only đúng, image-only sai, fusion sai.",
+      "items": 5,
+      "images": 4,
+      "fusion_follows": {
+        "both": 0,
+        "image": 4,
+        "text": 0,
+        "neither": 1
+      }
+    },
+    {
+      "code": "E",
+      "name": "Ảnh và title đều đúng, fusion sai",
+      "definition": "Image-only và text-only đều đúng (nên cùng một lớp), fusion sai.",
+      "items": 10,
+      "images": 6,
+      "fusion_follows": {
+        "both": 0,
+        "image": 0,
+        "text": 0,
+        "neither": 10
+      }
+    }
+  ],
+  "unique_images_test": 859,
+  "fusion_top_error_pairs": [
+    {
+      "true": "SHOES",
+      "pred": "SANDAL",
+      "count": 13
+    },
+    {
+      "true": "SANDAL",
+      "pred": "SHOES",
+      "count": 11
+    },
+    {
+      "true": "SHOES",
+      "pred": "BOOT",
+      "count": 9
+    },
+    {
+      "true": "CHAIR",
+      "pred": "SOFA",
+      "count": 9
+    },
+    {
+      "true": "BOOT",
+      "pred": "SHOES",
+      "count": 4
+    },
+    {
+      "true": "FINERING",
+      "pred": "FINENECKLACEBRACELETANKLET",
+      "count": 3
+    },
+    {
+      "true": "SOFA",
+      "pred": "CHAIR",
+      "count": 3
+    },
+    {
+      "true": "FINENECKLACEBRACELETANKLET",
+      "pred": "FINEEARRING",
+      "count": 1
+    }
+  ],
+  "label_review_flags": {
+    "flagged_test_items": 21,
+    "flagged_among_fusion_errors": 15,
+    "n_fusion_errors": 55
+  }
+}

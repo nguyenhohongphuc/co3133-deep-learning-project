@@ -1,0 +1,129 @@
+{
+  "environment": {
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "amp_enabled": true,
+    "torch": "2.14.1+cu126",
+    "batch_size": 32,
+    "workers": 0,
+    "seed": 42,
+    "checkpoint": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\outputs\\a3_fusion\\concat_seed42_cuda\\best.pt",
+    "checkpoint_epoch": 12,
+    "tokenizer": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\outputs\\a3_fusion\\concat_seed42_cuda\\tokenizer"
+  },
+  "check_full_vs_stored": {
+    "test": {
+      "accuracy": 0.9482596425211665,
+      "macro_f1": 0.9546583043560961,
+      "source": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\outputs\\a3_fusion\\concat_seed42_cuda\\evaluation_best_test\\metrics.json",
+      "got_accuracy": 0.9482596425211665,
+      "got_macro_f1": 0.9546583043560961,
+      "accuracy_equal": true,
+      "macro_f1_abs_diff": 0.0,
+      "matches": true
+    },
+    "validation": {
+      "accuracy": 0.9793038570084666,
+      "macro_f1": 0.9823891164658289,
+      "source": "D:\\course_hcmut\\hk261\\Deep Learning and Its Applications\\Assignment\\outputs\\a3_fusion\\concat_seed42_cuda\\best_validation_metrics.json",
+      "got_accuracy": 0.9793038570084666,
+      "got_macro_f1": 0.9823891164658289,
+      "accuracy_equal": true,
+      "macro_f1_abs_diff": 0.0,
+      "matches": true
+    }
+  },
+  "table": [
+    {
+      "config": "full",
+      "description": "Đầy đủ ảnh + title",
+      "split": "validation",
+      "samples": 1063,
+      "accuracy": 0.9793038570084666,
+      "macro_f1": 0.9823891164658289,
+      "delta_accuracy": 0.0,
+      "delta_macro_f1": 0.0,
+      "correct_to_wrong_vs_full": 0,
+      "wrong_to_correct_vs_full": 0,
+      "seconds": 4.671185499988496,
+      "ms_per_sample": 4.394341956715425,
+      "loss": 0.17254851364573554
+    },
+    {
+      "config": "mask_image",
+      "description": "Che ảnh (vector ảnh 2048 chiều = 0)",
+      "split": "validation",
+      "samples": 1063,
+      "accuracy": 0.8889934148635936,
+      "macro_f1": 0.8886348834800045,
+      "delta_accuracy": -0.09031044214487294,
+      "delta_macro_f1": -0.09375423298582442,
+      "correct_to_wrong_vs_full": 103,
+      "wrong_to_correct_vs_full": 7,
+      "seconds": 3.316688899998553,
+      "ms_per_sample": 3.120121260581894,
+      "loss": 0.4114709068667967
+    },
+    {
+      "config": "mask_title",
+      "description": "Che title (vector title 768 chiều = 0)",
+      "split": "validation",
+      "samples": 1063,
+      "accuracy": 0.916274694261524,
+      "macro_f1": 0.9233052835011845,
+      "delta_accuracy": -0.06302916274694259,
+      "delta_macro_f1": -0.05908383296464448,
+      "correct_to_wrong_vs_full": 71,
+      "wrong_to_correct_vs_full": 4,
+      "seconds": 4.35289920005016,
+      "ms_per_sample": 4.094919285089521,
+      "loss": 0.3299947979308924
+    },
+    {
+      "config": "full",
+      "description": "Đầy đủ ảnh + title",
+      "split": "test",
+      "samples": 1063,
+      "accuracy": 0.9482596425211665,
+      "macro_f1": 0.9546583043560961,
+      "delta_accuracy": 0.0,
+      "delta_macro_f1": 0.0,
+      "correct_to_wrong_vs_full": 0,
+      "wrong_to_correct_vs_full": 0,
+      "seconds": 4.524765499983914,
+      "ms_per_sample": 4.256599717764736,
+      "loss": 0.39603521323719904
+    },
+    {
+      "config": "mask_image",
+      "description": "Che ảnh (vector ảnh 2048 chiều = 0)",
+      "split": "test",
+      "samples": 1063,
+      "accuracy": 0.878645343367827,
+      "macro_f1": 0.8896268135717403,
+      "delta_accuracy": -0.0696142991533395,
+      "delta_macro_f1": -0.06503149078435577,
+      "correct_to_wrong_vs_full": 92,
+      "wrong_to_correct_vs_full": 18,
+      "seconds": 3.312485000002198,
+      "ms_per_sample": 3.1161665098797724,
+      "loss": 0.620105297866287
+    },
+    {
+      "config": "mask_title",
+      "description": "Che title (vector title 768 chiều = 0)",
+      "split": "test",
+      "samples": 1063,
+      "accuracy": 0.8682972718720602,
+      "macro_f1": 0.8781855791478863,
+      "delta_accuracy": -0.07996237064910627,
+      "delta_macro_f1": -0.0764727252082098,
+      "correct_to_wrong_vs_full": 95,
+      "wrong_to_correct_vs_full": 10,
+      "seconds": 4.214700100012124,
+      "ms_per_sample": 3.9649107243764097,
+      "loss": 0.5243335196350615
+    }
+  ],
+  "drop_threshold": 0.01
+}

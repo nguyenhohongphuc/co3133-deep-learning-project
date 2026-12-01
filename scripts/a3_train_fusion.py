@@ -10,8 +10,8 @@ import time
 import torch
 from transformers import AutoTokenizer, get_cosine_schedule_with_warmup
 
-from src.a3.fusion_data import load_fusion_splits, repo_path, split_fingerprint
-from src.a3.fusion_engine import (choose_device, make_loader, read_config, run_epoch,
+from src.a3.data import repo_path, split_fingerprint
+from src.a3.fusion_engine import (choose_device, load_fusion_splits, make_loader, read_config, run_epoch,
                                   save_checkpoint, seed_all, write_csv, write_json)
 from src.a3.models.fusion import build_fusion
 
@@ -37,7 +37,7 @@ def train(cfg, device_name="auto"):
     optimizer = torch.optim.AdamW([
         {"params": model.image_encoder.parameters(), "lr": float(settings["lr_encoder"])},
         {"params": model.text_encoder.parameters(), "lr": float(settings["lr_encoder"])},
-        {"params": model.head.parameters(), "lr": float(settings["lr_head"])},
+        {"params": model.head_parameters(), "lr": float(settings["lr_head"])},
     ], weight_decay=float(settings["weight_decay"]))
     scheduler = get_cosine_schedule_with_warmup(optimizer, 0, settings["epochs"] * len(train_loader))
     scaler = torch.amp.GradScaler("cuda", enabled=settings["amp"] and device.type == "cuda")
@@ -63,7 +63,7 @@ def train(cfg, device_name="auto"):
         "split_counts": {k: len(v) for k, v in splits.items()},
         "source_sha256": {str(p.relative_to(repo_path('.'))): hashlib.sha256(p.read_bytes()).hexdigest()
                           for p in [repo_path('scripts/a3_train_fusion.py'),
-                                    repo_path('src/a3/fusion_engine.py'), repo_path('src/a3/fusion_data.py'),
+                                    repo_path('src/a3/fusion_engine.py'),
                                     repo_path('src/a3/models/fusion.py'), repo_path('src/a3/models/text_only.py'),
                                     repo_path('src/a3/data.py')]},
     })
@@ -73,13 +73,16 @@ def train(cfg, device_name="auto"):
         fine_tune = epoch > settings["freeze_epochs"]
         model.configure_finetuning(fine_tune, settings["unfreeze_last"] if fine_tune else 0)
         print(f"Starting epoch {epoch}/{settings['epochs']} ({'finetune' if fine_tune else 'head-only'})", flush=True)
+        aux_weight = float(settings.get("aux_weight", 0.0))
         tr, _ = run_epoch(model, train_loader, device, optimizer=optimizer, scaler=scaler,
                           scheduler=scheduler, amp=settings["amp"], grad_clip=settings["grad_clip"],
-                          progress_every=25)
-        va, _ = run_epoch(model, val_loader, device, amp=settings["amp"], progress_every=25)
+                          progress_every=25, aux_weight=aux_weight)
+        va, _ = run_epoch(model, val_loader, device, amp=settings["amp"], progress_every=25,
+                          aux_weight=aux_weight)
+        keys = ("loss", "accuracy", "macro_f1", "seconds") + (("objective",) if "objective" in tr else ())
         history.append({"epoch": epoch, "stage": "finetune" if fine_tune else "head",
-                        **{f"train_{k}": tr[k] for k in ("loss", "accuracy", "macro_f1", "seconds")},
-                        **{f"val_{k}": va[k] for k in ("loss", "accuracy", "macro_f1", "seconds")}})
+                        **{f"train_{k}": tr[k] for k in keys},
+                        **{f"val_{k}": va[k] for k in keys}})
         write_csv(out / "history.csv", history)
         if va["macro_f1"] > best:
             best, bad_epochs = va["macro_f1"], 0
@@ -104,8 +107,10 @@ def main():
     parser.add_argument("config", nargs="?", default="configs/a3_fusion.yaml")
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda, cuda:0 or mps")
     parser.add_argument("--output-dir")
+    parser.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE",
+                        help="Ghi đè config, vd. --set train.aux_weight=0.3 model.gate=vector seed=43")
     args = parser.parse_args()
-    cfg = read_config(args.config)
+    cfg = read_config(args.config, args.set)
     if args.output_dir:
         cfg["output_dir"] = args.output_dir
     print(f"Saved run: {train(cfg, args.device)}")

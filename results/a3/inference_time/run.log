@@ -1,0 +1,29 @@
+{'model': 'Image-only matched', 'checkpoint': 'outputs/a3_image_matched_seed42/best.pt', 'samples': 1063, 'batch_size': 32, 'amp_fp16': True, 'end_to_end_seconds_median': 2.8375483999261633, 'end_to_end_seconds_all': [2.928588300012052, 2.823442699969746, 2.8375483999261633], 'end_to_end_ms_per_sample': 2.6693776104667575, 'forward_ms_per_sample': 0.8834831251078867, 'parameters': 23532620}
+Checkpoint cũ (chỉ có state_dict): dùng config D:\course_hcmut\hk261\Deep Learning and Its Applications\Assignment\results\a3\text_only_seed42\config.yaml, không kiểm tra được fingerprint split.
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  15%|█▌        | 15/100 [00:00<00:00, 141.90it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 609.33it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+{'model': 'Text-only', 'checkpoint': 'results/a3/text_only_seed42/best.pt', 'samples': 1063, 'batch_size': 32, 'amp_fp16': False, 'end_to_end_seconds_median': 0.5128140000160784, 'end_to_end_seconds_all': [0.6742243999615312, 0.5128140000160784, 0.5097271000267938], 'end_to_end_ms_per_sample': 0.4824214487451349, 'forward_ms_per_sample': 0.47204453130689217, 'parameters': 66372108}
+{'model': 'Simple fusion (CUDA)', 'checkpoint': 'outputs/a3_fusion/concat_seed42_cuda/best.pt', 'samples': 1063, 'batch_size': 32, 'amp_fp16': True, 'end_to_end_seconds_median': 3.888460199930705, 'end_to_end_seconds_all': [4.115463100024499, 3.888460199930705, 3.3465334000065923], 'end_to_end_ms_per_sample': 3.6580058324842004, 'forward_ms_per_sample': 1.306346562341787, 'parameters': 90595148}
+{'model': 'Gated (vector, λ = 0.3)', 'checkpoint': 'outputs/a3_fusion/gated_vector_lam0.3_seed42/best.pt', 'samples': 1063, 'batch_size': 32, 'amp_fp16': True, 'end_to_end_seconds_median': 3.8669626000337303, 'end_to_end_seconds_all': [3.879172599990852, 3.8669626000337303, 3.8513430000748485], 'end_to_end_ms_per_sample': 3.6377823142368113, 'forward_ms_per_sample': 1.3700156248887652, 'parameters': 90678820}
+## Thời gian suy luận (test, seed 42)
+
+Tạo bởi `scripts/a3_inference_time.py` trên NVIDIA GeForce RTX 4060 Laptop GPU, torch 2.14.1+cu126. Đầu-cuối: đi hết 1063 item test, batch 32, workers 0, gồm đọc ảnh, tiền xử lý, tokenize và forward; 1 batch làm nóng, trung vị của 3 lần. Forward thuần: một batch 32 cố định, không tính đọc dữ liệu.
+
+| Model | AMP fp16 | Tham số | Đầu-cuối (s) | Đầu-cuối (ms/mẫu) | Forward thuần (ms/mẫu) |
+|---|---|---|---|---|---|
+| Image-only matched | có | 23,532,620 | 2.84 | 2.67 | 0.883 |
+| Text-only | không (fp32) | 66,372,108 | 0.51 | 0.48 | 0.472 |
+| Simple fusion (CUDA) | có | 90,595,148 | 3.89 | 3.66 | 1.306 |
+| Gated (vector, λ = 0.3) | có | 90,678,820 | 3.87 | 3.64 | 1.370 |
+
+Text-only không mở file ảnh nên thời gian đầu-cuối nhỏ hơn hẳn; phần lớn thời gian của image-only và fusion là đọc và tiền xử lý ảnh trên CPU (workers 0).

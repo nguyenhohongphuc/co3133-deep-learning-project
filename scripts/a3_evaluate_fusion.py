@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import argparse
 
+import torch
 from transformers import AutoTokenizer
 
-from src.a3.fusion_data import load_fusion_splits, repo_path
-from src.a3.fusion_engine import (choose_device, load_checkpoint, make_loader, run_epoch,
+from src.a3.data import repo_path
+from src.a3.fusion_engine import (choose_device, load_checkpoint, load_fusion_splits, make_loader, run_epoch,
                                   seed_all, write_csv, write_json)
 
 
@@ -25,8 +26,14 @@ def evaluate(checkpoint, *, split="validation", device_name="auto", image_root=N
     device = choose_device(device_name)
     model.to(device)
     loader = make_loader(cfg, splits[split], tokenizer, device)
-    metrics, predictions = run_epoch(model, loader, device, amp=cfg["train"]["amp"])
-    metrics.update(checkpoint_epoch=ck["epoch"], classes=names)
+    metrics, predictions = run_epoch(model, loader, device, amp=cfg["train"]["amp"],
+                                     aux_weight=float(cfg["train"].get("aux_weight", 0.0)))
+    metrics.update(checkpoint_epoch=ck["epoch"], classes=names, device=str(device),
+                   parameters=sum(p.numel() for p in model.parameters()))
+    if predictions and "gate" in predictions[0]:
+        gates = torch.tensor([row["gate"] for row in predictions])
+        metrics["gate"] = {"mean": float(gates.mean()), "std": float(gates.std()),
+                           "min": float(gates.min()), "max": float(gates.max())}
     for row in metrics["per_class"]:
         row["class_name"] = names[row["label"]]
     for row in predictions:

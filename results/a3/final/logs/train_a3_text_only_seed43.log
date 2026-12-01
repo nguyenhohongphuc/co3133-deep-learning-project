@@ -1,0 +1,33 @@
+{'train': 8501, 'validation': 1063, 'test': 1063} | classes: ['BOOT', 'CHAIR', 'FINEEARRING', 'FINENECKLACEBRACELETANKLET', 'FINERING', 'HANDBAG', 'RUG', 'SANDAL', 'SHOES', 'SOFA', 'TABLE', 'WALL_ART']
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  22%|██▏       | 22/100 [00:00<00:00, 213.27it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 760.95it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+epoch  1 | train_loss 1.1159 | val_loss 0.6782 | val_acc 0.8100 | val_f1 0.8288
+epoch  2 | train_loss 0.4880 | val_loss 0.4816 | val_acc 0.8429 | val_f1 0.8593
+-> Mở 2 layer cuối của encoder
+epoch  3 | train_loss 0.1839 | val_loss 0.1644 | val_acc 0.9464 | val_f1 0.9510
+epoch  4 | train_loss 0.1180 | val_loss 0.1336 | val_acc 0.9539 | val_f1 0.9588
+epoch  5 | train_loss 0.0926 | val_loss 0.1114 | val_acc 0.9624 | val_f1 0.9668
+epoch  6 | train_loss 0.0712 | val_loss 0.1411 | val_acc 0.9624 | val_f1 0.9663
+epoch  7 | train_loss 0.0626 | val_loss 0.1406 | val_acc 0.9624 | val_f1 0.9661
+epoch  8 | train_loss 0.0502 | val_loss 0.1418 | val_acc 0.9633 | val_f1 0.9671
+epoch  9 | train_loss 0.0441 | val_loss 0.1308 | val_acc 0.9614 | val_f1 0.9652
+epoch 10 | train_loss 0.0415 | val_loss 0.1345 | val_acc 0.9652 | val_f1 0.9686
+epoch 11 | train_loss 0.0328 | val_loss 0.1306 | val_acc 0.9661 | val_f1 0.9694
+epoch 12 | train_loss 0.0293 | val_loss 0.1198 | val_acc 0.9643 | val_f1 0.9680
+epoch 13 | train_loss 0.0272 | val_loss 0.1248 | val_acc 0.9633 | val_f1 0.9668
+epoch 14 | train_loss 0.0273 | val_loss 0.1284 | val_acc 0.9633 | val_f1 0.9668
+epoch 15 | train_loss 0.0242 | val_loss 0.1285 | val_acc 0.9633 | val_f1 0.9668
+Dừng sớm ở epoch 15, tốt nhất là epoch 11
+{'seed': 43, 'best_epoch': 11, 'best_val_f1': 0.9693700374234462, 'epochs_completed': 15, 'params': 66372108, 'train_time_s': 166.8}
+Checkpoint: outputs\a3_text_only_seed43\best.pt
+Đánh giá: python -m scripts.a3_evaluate_text outputs\a3_text_only_seed43\best.pt --split validation|test

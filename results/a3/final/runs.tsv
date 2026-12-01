@@ -1,0 +1,17 @@
+step	name	kind	status	start	end	seconds	exit	log
+1	a3_image_matched_seed42	train	ok	2026-12-01 18:14:08	2026-12-01 18:22:01	473	0	results/a3/final/logs/train_a3_image_matched_seed42.log
+1	a3_image_matched_seed42	test	ok	2026-12-01 18:22:01	2026-12-01 18:22:45	44	0	results/a3/final/logs/test_a3_image_matched_seed42.log
+1	a3_image_matched_seed43	train	ok	2026-12-01 18:22:53	2026-12-01 18:30:43	470	0	results/a3/final/logs/train_a3_image_matched_seed43.log
+1	a3_image_matched_seed43	test	ok	2026-12-01 18:30:43	2026-12-01 18:31:16	33	0	results/a3/final/logs/test_a3_image_matched_seed43.log
+1	a3_image_matched_seed44	train	ok	2026-12-01 18:31:23	2026-12-01 18:39:11	468	0	results/a3/final/logs/train_a3_image_matched_seed44.log
+1	a3_image_matched_seed44	test	ok	2026-12-01 18:39:12	2026-12-01 18:39:47	35	0	results/a3/final/logs/test_a3_image_matched_seed44.log
+2	a3_text_only_seed43	train	ok	2026-12-01 18:39:55	2026-12-01 18:43:03	188	0	results/a3/final/logs/train_a3_text_only_seed43.log
+2	a3_text_only_seed43	test	ok	2026-12-01 18:43:03	2026-12-01 18:43:29	26	0	results/a3/final/logs/test_a3_text_only_seed43.log
+2	a3_text_only_seed44	train	ok	2026-12-01 18:43:37	2026-12-01 18:45:59	142	0	results/a3/final/logs/train_a3_text_only_seed44.log
+2	a3_text_only_seed44	test	ok	2026-12-01 18:45:59	2026-12-01 18:46:28	29	0	results/a3/final/logs/test_a3_text_only_seed44.log
+3	gated_fixed_lam0.3_seed43	train	ok	2026-12-01 18:46:36	2026-12-01 18:59:37	781	0	results/a3/final/logs/train_gated_fixed_lam0.3_seed43.log
+3	gated_fixed_lam0.3_seed43	test	ok	2026-12-01 18:59:37	2026-12-01 19:00:14	37	0	results/a3/final/logs/test_gated_fixed_lam0.3_seed43.log
+3	gated_fixed_lam0.3_seed44	train	ok	2026-12-01 19:00:22	2026-12-01 19:12:43	741	0	results/a3/final/logs/train_gated_fixed_lam0.3_seed44.log
+3	gated_fixed_lam0.3_seed44	test	ok	2026-12-01 19:12:43	2026-12-01 19:13:16	33	0	results/a3/final/logs/test_gated_fixed_lam0.3_seed44.log
+4	analysis_matched_seed42	analysis	ok	2026-12-01 19:13:24	2026-12-01 19:13:38	14	0	results/a3/final/logs/analysis_analysis_matched_seed42.log
+5	final_summary	summary	ok	2026-12-01 19:13:38	2026-12-01 19:13:46	8	0	results/a3/final/logs/summary_final_summary.log
