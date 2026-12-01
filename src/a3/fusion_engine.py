@@ -37,10 +37,36 @@ def make_collator(cfg, tokenizer):
     return TextCollator(tokenizer, max_length=cfg["data"]["max_length"])
 
 
-def read_config(path):
+def apply_overrides(cfg, overrides):
+    """Ghi đè config bằng các chuỗi 'a.b=giá_trị' (giá trị đọc như YAML), vd. 'train.aux_weight=0.3', 'seed=43'."""
+    for item in overrides or ():
+        key, sep, raw = item.partition("=")
+        if not sep:
+            raise ValueError(f"Override phải có dạng khoá=giá_trị: {item!r}")
+        node, *path = key.strip().split(".")
+        target, name = (cfg, node) if not path else (cfg, None)
+        if path:
+            target = cfg[node]
+            for part in path[:-1]:
+                target = target[part]
+            name = path[-1]
+        if name not in target:
+            raise KeyError(f"Không có khoá {key!r} trong config")
+        target[name] = yaml.safe_load(raw)
+    return cfg
+
+
+def read_config(path, overrides=None):
     with Path(path).open(encoding="utf-8") as stream:
-        cfg = yaml.safe_load(stream)
+        cfg = apply_overrides(yaml.safe_load(stream), overrides)
     d, m, t = cfg["data"], cfg["model"], cfg["train"]
+    if m.get("fusion", "concat") not in ("concat", "gated"):
+        raise ValueError("model.fusion must be concat or gated")
+    if m.get("fusion") == "gated":
+        if m.get("gate") not in ("scalar", "vector", "fixed"):
+            raise ValueError("model.gate must be scalar, vector or fixed")
+        if float(t.get("aux_weight", -1)) < 0:
+            raise ValueError("train.aux_weight must be set and non-negative for gated fusion")
     for name in ("batch_size", "epochs", "patience"):
         if not isinstance(t[name], int) or t[name] < 1:
             raise ValueError(f"train.{name} must be a positive integer")
@@ -75,12 +101,20 @@ def synchronize(device):
 
 
 def run_epoch(model, loader, device, *, optimizer=None, scaler=None,
-              scheduler=None, amp=False, grad_clip=1.0, progress_every=0):
+              scheduler=None, amp=False, grad_clip=1.0, progress_every=0, aux_weight=0.0):
+    """Một epoch train hoặc evaluate.
+
+    Model trả tensor logits (simple fusion): loss = CE(logits), đúng như trước.
+    Model trả dict (gated fusion): loss tối ưu = CE(logits) + aux_weight * (CE(aux_image) + CE(aux_text));
+    metric "loss" vẫn là CE của đầu ra fusion để so được với simple fusion, "objective" là loss tối ưu;
+    predictions có thêm cột gate (trung bình g theo chiều, g là trọng số dành cho ảnh).
+    """
     training = optimizer is not None
     model.train(training)
     criterion = nn.CrossEntropyLoss()
     confusion = torch.zeros(12, 12, dtype=torch.long)
     predictions, loss_sum, count = [], 0.0, 0
+    objective_sum, gated = 0.0, False
     enabled = amp and device.type == "cuda"
     if training and scaler is None:
         raise ValueError("Training requires a GradScaler (it may be disabled on CPU)")
@@ -91,9 +125,18 @@ def run_epoch(model, loader, device, *, optimizer=None, scaler=None,
             batch = to_device(raw_batch, device)
             if training:
                 optimizer.zero_grad(set_to_none=True)
+            gate = None
             with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=enabled):
-                logits = model(batch)
-                loss = criterion(logits, batch["labels"])
+                output = model(batch)
+                if isinstance(output, dict):   # gated fusion
+                    gated, logits, gate = True, output["logits"], output["gate"]
+                    fusion_loss = criterion(logits, batch["labels"])
+                    loss = fusion_loss + aux_weight * (criterion(output["aux_image"], batch["labels"])
+                                                       + criterion(output["aux_text"], batch["labels"]))
+                else:                          # simple fusion: đúng như trước
+                    logits = output
+                    loss = criterion(logits, batch["labels"])
+                    fusion_loss = loss
             if not torch.isfinite(loss):
                 raise FloatingPointError("Non-finite fusion loss")
             if training:
@@ -110,11 +153,17 @@ def run_epoch(model, loader, device, *, optimizer=None, scaler=None,
             y, p = batch["labels"].detach().cpu(), predicted.cpu()
             confusion += torch.bincount(y * 12 + p, minlength=144).reshape(12, 12)
             count += len(y)
-            loss_sum += float(loss.detach()) * len(y)
+            loss_sum += float(fusion_loss.detach()) * len(y)
+            if gated:
+                objective_sum += float(loss.detach()) * len(y)
             if not training:
-                predictions += [{"item_id": item, "label": int(label), "prediction": int(pred),
-                                 "confidence": float(prob)} for item, label, pred, prob in
-                                zip(raw_batch["item_id"], y, p, probability.cpu())]
+                rows = [{"item_id": item, "label": int(label), "prediction": int(pred),
+                         "confidence": float(prob)} for item, label, pred, prob in
+                        zip(raw_batch["item_id"], y, p, probability.cpu())]
+                if gate is not None:
+                    for row, g in zip(rows, gate.detach().float().mean(-1).cpu()):
+                        row["gate"] = float(g)
+                predictions += rows
             if progress_every and (step % progress_every == 0 or step == len(loader)):
                 elapsed = time.perf_counter() - start
                 print(f"{'Train' if training else 'Validate'} {step}/{len(loader)} | "
@@ -124,6 +173,8 @@ def run_epoch(model, loader, device, *, optimizer=None, scaler=None,
     synchronize(device)
     metrics = classification_metrics(confusion)
     metrics.update(loss=loss_sum / count, seconds=time.perf_counter() - start)
+    if gated:
+        metrics["objective"] = objective_sum / count
     return metrics, predictions
 
 

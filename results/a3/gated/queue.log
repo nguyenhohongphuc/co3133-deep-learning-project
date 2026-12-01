@@ -1,0 +1,47 @@
+nohup: ignoring input
+[2026-12-01 01:38:42] Bắt đầu hàng chờ gated fusion. Python: /c/Users/ASUS/miniconda3/envs/co3133/python.exe
+CUDA: True NVIDIA GeForce RTX 4060 Laptop GPU
+[2026-12-01 01:38:46] START 1 train concat_seed42_cuda
+[2026-12-01 01:48:24] END   1 train concat_seed42_cuda -> ok (578 s, log results/a3/gated/logs/train_concat_seed42_cuda.log)
+[2026-12-01 01:48:29] Lần train đầu mất 578 s (ngưỡng bỏ seed 44: 1200 s)
+[2026-12-01 01:48:29] START 2 train gated_scalar_lam0.3_seed42
+[2026-12-01 01:56:51] END   2 train gated_scalar_lam0.3_seed42 -> ok (502 s, log results/a3/gated/logs/train_gated_scalar_lam0.3_seed42.log)
+[2026-12-01 01:56:57] START 2 train gated_scalar_lam1.0_seed42
+[2026-12-01 02:05:53] END   2 train gated_scalar_lam1.0_seed42 -> ok (536 s, log results/a3/gated/logs/train_gated_scalar_lam1.0_seed42.log)
+[2026-12-01 02:05:59] START 2 train gated_vector_lam0.3_seed42
+[2026-12-01 02:14:55] END   2 train gated_vector_lam0.3_seed42 -> ok (536 s, log results/a3/gated/logs/train_gated_vector_lam0.3_seed42.log)
+[2026-12-01 02:15:01] START 2 train gated_vector_lam1.0_seed42
+[2026-12-01 02:23:58] END   2 train gated_vector_lam1.0_seed42 -> ok (536 s, log results/a3/gated/logs/train_gated_vector_lam1.0_seed42.log)
+Chọn: gated_vector_lam0.3_seed42 0.9782775650774133
+[2026-12-01 02:24:09] Cấu hình chọn theo val: gated_vector_lam0.3_seed42 (λ=0.3); fixed gate: gated_fixed_lam0.3_seed42
+[2026-12-01 02:24:09] START 4 train gated_fixed_lam0.3_seed42
+[2026-12-01 02:32:59] END   4 train gated_fixed_lam0.3_seed42 -> ok (530 s, log results/a3/gated/logs/train_gated_fixed_lam0.3_seed42.log)
+[2026-12-01 02:33:05] START 5 test concat_seed42_cuda
+[2026-12-01 02:33:25] END   5 test concat_seed42_cuda -> ok (20 s, log results/a3/gated/logs/test_concat_seed42_cuda.log)
+[2026-12-01 02:33:30] START 5 test gated_vector_lam0.3_seed42
+[2026-12-01 02:33:50] END   5 test gated_vector_lam0.3_seed42 -> ok (20 s, log results/a3/gated/logs/test_gated_vector_lam0.3_seed42.log)
+[2026-12-01 02:33:55] START 5 test gated_fixed_lam0.3_seed42
+[2026-12-01 02:34:14] END   5 test gated_fixed_lam0.3_seed42 -> ok (19 s, log results/a3/gated/logs/test_gated_fixed_lam0.3_seed42.log)
+[2026-12-01 02:34:19] START 5 analysis simple_seed42_cuda
+[2026-12-01 02:34:28] END   5 analysis simple_seed42_cuda -> ok (9 s, log results/a3/gated/logs/analysis_simple_seed42_cuda.log)
+[2026-12-01 02:34:33] START 5 analysis gated_seed42
+[2026-12-01 02:34:42] END   5 analysis gated_seed42 -> ok (9 s, log results/a3/gated/logs/analysis_gated_seed42.log)
+[2026-12-01 02:34:47] START 5 gate gated_seed42
+[2026-12-01 02:34:53] END   5 gate gated_seed42 -> ok (6 s, log results/a3/gated/logs/gate_gated_seed42.log)
+[2026-12-01 02:34:58] START 6 train concat_seed43_cuda
+[2026-12-01 02:43:32] END   6 train concat_seed43_cuda -> ok (514 s, log results/a3/gated/logs/train_concat_seed43_cuda.log)
+[2026-12-01 02:43:38] START 6 test concat_seed43_cuda
+[2026-12-01 02:44:05] END   6 test concat_seed43_cuda -> ok (27 s, log results/a3/gated/logs/test_concat_seed43_cuda.log)
+[2026-12-01 02:44:10] START 6 train gated_vector_lam0.3_seed43
+[2026-12-01 02:53:10] END   6 train gated_vector_lam0.3_seed43 -> ok (539 s, log results/a3/gated/logs/train_gated_vector_lam0.3_seed43.log)
+[2026-12-01 02:53:15] START 6 test gated_vector_lam0.3_seed43
+[2026-12-01 02:53:36] END   6 test gated_vector_lam0.3_seed43 -> ok (21 s, log results/a3/gated/logs/test_gated_vector_lam0.3_seed43.log)
+[2026-12-01 02:53:41] START 7 train concat_seed44_cuda
+[2026-12-01 03:02:26] END   7 train concat_seed44_cuda -> ok (525 s, log results/a3/gated/logs/train_concat_seed44_cuda.log)
+[2026-12-01 03:02:32] START 7 test concat_seed44_cuda
+[2026-12-01 03:02:52] END   7 test concat_seed44_cuda -> ok (20 s, log results/a3/gated/logs/test_concat_seed44_cuda.log)
+[2026-12-01 03:02:58] START 7 train gated_vector_lam0.3_seed44
+[2026-12-01 03:11:51] END   7 train gated_vector_lam0.3_seed44 -> ok (533 s, log results/a3/gated/logs/train_gated_vector_lam0.3_seed44.log)
+[2026-12-01 03:11:57] START 7 test gated_vector_lam0.3_seed44
+[2026-12-01 03:12:16] END   7 test gated_vector_lam0.3_seed44 -> ok (19 s, log results/a3/gated/logs/test_gated_vector_lam0.3_seed44.log)
+[2026-12-01 03:12:27] Hàng chờ xong. Xem results/a3/gated/STATUS.md

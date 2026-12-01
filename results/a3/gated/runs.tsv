@@ -1,0 +1,21 @@
+step	name	kind	status	start	end	seconds	exit	log
+1	concat_seed42_cuda	train	ok	2026-12-01 01:38:46	2026-12-01 01:48:24	578	0	results/a3/gated/logs/train_concat_seed42_cuda.log
+2	gated_scalar_lam0.3_seed42	train	ok	2026-12-01 01:48:29	2026-12-01 01:56:51	502	0	results/a3/gated/logs/train_gated_scalar_lam0.3_seed42.log
+2	gated_scalar_lam1.0_seed42	train	ok	2026-12-01 01:56:57	2026-12-01 02:05:53	536	0	results/a3/gated/logs/train_gated_scalar_lam1.0_seed42.log
+2	gated_vector_lam0.3_seed42	train	ok	2026-12-01 02:05:59	2026-12-01 02:14:55	536	0	results/a3/gated/logs/train_gated_vector_lam0.3_seed42.log
+2	gated_vector_lam1.0_seed42	train	ok	2026-12-01 02:15:01	2026-12-01 02:23:57	536	0	results/a3/gated/logs/train_gated_vector_lam1.0_seed42.log
+4	gated_fixed_lam0.3_seed42	train	ok	2026-12-01 02:24:09	2026-12-01 02:32:59	530	0	results/a3/gated/logs/train_gated_fixed_lam0.3_seed42.log
+5	concat_seed42_cuda	test	ok	2026-12-01 02:33:05	2026-12-01 02:33:25	20	0	results/a3/gated/logs/test_concat_seed42_cuda.log
+5	gated_vector_lam0.3_seed42	test	ok	2026-12-01 02:33:30	2026-12-01 02:33:50	20	0	results/a3/gated/logs/test_gated_vector_lam0.3_seed42.log
+5	gated_fixed_lam0.3_seed42	test	ok	2026-12-01 02:33:55	2026-12-01 02:34:14	19	0	results/a3/gated/logs/test_gated_fixed_lam0.3_seed42.log
+5	simple_seed42_cuda	analysis	ok	2026-12-01 02:34:19	2026-12-01 02:34:28	9	0	results/a3/gated/logs/analysis_simple_seed42_cuda.log
+5	gated_seed42	analysis	ok	2026-12-01 02:34:33	2026-12-01 02:34:42	9	0	results/a3/gated/logs/analysis_gated_seed42.log
+5	gated_seed42	gate	ok	2026-12-01 02:34:47	2026-12-01 02:34:53	6	0	results/a3/gated/logs/gate_gated_seed42.log
+6	concat_seed43_cuda	train	ok	2026-12-01 02:34:58	2026-12-01 02:43:32	514	0	results/a3/gated/logs/train_concat_seed43_cuda.log
+6	concat_seed43_cuda	test	ok	2026-12-01 02:43:38	2026-12-01 02:44:05	27	0	results/a3/gated/logs/test_concat_seed43_cuda.log
+6	gated_vector_lam0.3_seed43	train	ok	2026-12-01 02:44:10	2026-12-01 02:53:09	539	0	results/a3/gated/logs/train_gated_vector_lam0.3_seed43.log
+6	gated_vector_lam0.3_seed43	test	ok	2026-12-01 02:53:15	2026-12-01 02:53:36	21	0	results/a3/gated/logs/test_gated_vector_lam0.3_seed43.log
+7	concat_seed44_cuda	train	ok	2026-12-01 02:53:41	2026-12-01 03:02:26	525	0	results/a3/gated/logs/train_concat_seed44_cuda.log
+7	concat_seed44_cuda	test	ok	2026-12-01 03:02:32	2026-12-01 03:02:52	20	0	results/a3/gated/logs/test_concat_seed44_cuda.log
+7	gated_vector_lam0.3_seed44	train	ok	2026-12-01 03:02:58	2026-12-01 03:11:51	533	0	results/a3/gated/logs/train_gated_vector_lam0.3_seed44.log
+7	gated_vector_lam0.3_seed44	test	ok	2026-12-01 03:11:57	2026-12-01 03:12:16	19	0	results/a3/gated/logs/test_gated_vector_lam0.3_seed44.log
