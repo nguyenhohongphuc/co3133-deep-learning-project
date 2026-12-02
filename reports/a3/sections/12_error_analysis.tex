@@ -1,0 +1,34 @@
+\section{Error analysis}
+Concatenation seed 42 makes 55 errors on 42 distinct photographs. Thirty-three errors have all
+three models choosing the same wrong class; seven lose correct image evidence, five lose correct
+title evidence, and ten occur despite both unimodal predictions being correct. These categories
+are disjoint at listing level, but their distinct-image counts overlap because several listings share
+an image with different titles.
+
+\begin{table}[H]\centering\small
+\caption{Most frequent directed confusions for concatenation, seed 42.}
+\begin{tabular}{@{}llr@{}}\toprule
+True class & Predicted class & Items\\\midrule
+SHOES & SANDAL & 13\\
+SANDAL & SHOES & 11\\
+SHOES & BOOT & 9\\
+CHAIR & SOFA & 9\\
+BOOT & SHOES & 4\\
+FINERING & Necklace group & 3\\
+SOFA & CHAIR & 3\\
+Necklace group & FINEEARRING & 1\\\bottomrule
+\end{tabular}
+\end{table}
+\reportfigure{.86}{confusion_simple_seed42.png}{Full concatenation confusion matrix, seed 42. Cell numbers are item counts; colour is normalized within each true class. Jewellery names are shortened; NECKLACE* denotes the compound native necklace/bracelet/anklet tag.}
+The three footwear tags account for 37 errors among these confusions, and CHAIR/SOFA for 12.
+Ordinary-language overlap and broad catalogue tags can make a visually plausible prediction wrong
+under the retained target. Of 21 test items flagged during EDA for label review, 15 occur among the
+55 errors. This concentration warrants inspection, but neither a keyword flag nor a model disagreement
+proves the source label is incorrect. Labels are left unchanged for comparable evaluation.
+
+Mean maximum softmax is .9927 for correct fusion predictions and .9415 for wrong predictions.
+High confidence in errors is consistent with the loss curves and shared semantic ambiguities.
+This motivates calibration methods such as temperature scaling\cite{calibration} and source-taxonomy
+review, but no calibration-error measurement, scaling experiment or relabelled benchmark is claimed here.
+Any revised taxonomy
+should be defined and audited before training a new comparison, rather than edited to fit test errors.

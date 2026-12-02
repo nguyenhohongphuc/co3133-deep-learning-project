@@ -1,0 +1,38 @@
+\section{Qualitative results and modality interaction}
+The analysis joins seed-42 saved predictions by item ID for the matched image baseline, title-only
+and CUDA concatenation. The test set contains 1,063 listings but 859 distinct images. Repeated
+images within this one split can have different titles and outcomes, so both listing counts and
+distinct-image counts matter.
+
+\begin{table}[H]\centering\small
+\caption{All correctness combinations on the seed-42 test split. I/T/F denote image/title/fusion.}
+\begin{tabular}{@{}ccc lrr@{}}\toprule
+I & T & F & Interpretation & Items & Distinct images\\\midrule
+Yes & Yes & Yes & All correct & 916 & 768\\
+Yes & Yes & No & Harmful fusion despite agreement & 10 & 6\\
+Yes & No & Yes & Image-supported rescue & 35 & 21\\
+Yes & No & No & Correct image evidence lost & 7 & 5\\
+No & Yes & Yes & Title-supported rescue & 52 & 32\\
+No & Yes & No & Correct title evidence lost & 5 & 4\\
+No & No & Yes & Fusion alone correct & 5 & 5\\
+No & No & No & All wrong & 33 & 29\\\bottomrule
+\end{tabular}
+\end{table}
+Compared with title-only, fusion corrects 40 items and breaks 15, a net gain of 25. Compared with
+image-only, it corrects 57 and breaks 17, a net gain of 40. These are accuracy-based item counts,
+not a decomposition of macro-F1. The upper bound from choosing the correct unimodal prediction
+whenever one exists is 1,025/1,063 (96.43\%); fusion reaches 94.83\% in this seed.
+
+The unimodal predictions disagree on 100 items (9.41\%). Fusion is correct on 88 of these,
+following image predictions 39 times, title predictions 59 times and neither twice. In the 99
+items where exactly one unimodal model is correct, fusion is correct on 87 (87.88\%). A heuristic
+that chooses the more confident unimodal model is correct on 84 (84.85\%). This comparison is
+diagnostic, as confidence scores from different models are not calibrated to a shared scale.
+
+\reportfigure{1}{qualitative_examples.png}{Representative seed-42 test listings from the matched analysis. Images and titles are native ABO data (Amazon.com, CC BY 4.0). I/T/F are image-only, title-only and concatenation predictions. Examples illustrate mechanisms; they are not a random estimate of error frequency.}
+In panel A, the image helps retain SHOES while text-only predicts SANDAL. In panel B, title-only
+and fusion retain the source CHAIR tag for a bench-like product that image-only assigns to SOFA.
+Panel C shows a cuff bracelet whose native FINERING tag conflicts with all three models' necklace-group
+prediction; panel D shows an ambiguous SOFA fabric swatch. Shared confident mistakes and source-label
+ambiguity explain some failures; ten cases where both unimodal models are right also show that
+fusion can introduce its own error rather than simply inherit an incorrect branch prediction.

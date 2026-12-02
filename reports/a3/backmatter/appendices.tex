@@ -1,0 +1,159 @@
+\section{Individual runs and reference results}\label{app:runs}
+\begin{table}[H]\centering\small
+\caption{Main seed-level scores from saved metrics; selected epoch / epochs run.}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Model & Seed & Test accuracy & Test F1 & Validation F1 & Epochs\\\midrule
+Image matched & 42 & .9106 & .9208 & .9437 & 5/9\\
+ & 43 & .9069 & .9165 & .9488 & 7/11\\
+ & 44 & .9097 & .9198 & .9479 & 7/11\\
+Text-only & 42 & .9247 & .9357 & .9686 & 9/13\\
+ & 43 & .9351 & .9444 & .9694 & 11/15\\
+ & 44 & .9304 & .9404 & .9693 & 7/11\\
+Concatenation & 42 & .9483 & .9547 & .9824 & 12/15\\
+ & 43 & .9389 & .9468 & .9781 & 9/13\\
+ & 44 & .9379 & .9463 & .9814 & 11/15\\
+Fixed gate, $\lambda=.3$ & 42 & .9360 & .9445 & .9817 & 11/15\\
+ & 43 & .9407 & .9490 & .9832 & 11/15\\
+ & 44 & .9436 & .9517 & .9840 & 11/15\\
+Learned vector, $\lambda=.3$ & 42 & .9351 & .9436 & .9783 & 14/15\\
+ & 43 & .9379 & .9459 & .9799 & 11/15\\
+ & 44 & .9407 & .9488 & .9808 & 11/15\\\bottomrule
+\end{tabular}
+\end{table}
+Image matched directories are \path{outputs/a3_image_matched_seed42} through
+\path{outputs/a3_image_matched_seed44}. Text seed 42 is in \path{results/a3/text_only_seed42};
+seeds 43--44 are in \path{outputs/a3_text_only_seed43} and \path{outputs/a3_text_only_seed44}.
+Under \path{outputs/a3_fusion/}, seed-42 directories are \path{concat_seed42_cuda},
+\path{gated_fixed_lam0.3_seed42} and \path{gated_vector_lam0.3_seed42}.
+Replace 42 with 43 or 44 for the other main runs.
+
+\begin{table}[H]\centering\small
+\caption{Reference-only seed-42 runs, excluded from the main means.}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Model & Test accuracy & Test F1 & Validation F1\\\midrule
+Original full-fine-tuned image & .8937 & .9061 & .9652\\
+Original MPS concatenation & .9398 & .9474 & .9841\\\bottomrule
+\end{tabular}
+\end{table}
+The original image recipe unfreezes all layers from epoch 1, uses learning rate $10^{-4}$,
+weight decay $10^{-4}$, per-epoch cosine scheduling, no gradient clipping and no early stopping.
+It uses a different recorded PyTorch environment. The MPS run selects epoch 8 and stops after 12
+epochs, with a reported training duration of 1,047.38 seconds. These changes prevent attribution
+of reference/main differences to architecture alone.
+
+\clearpage
+\section{Additional figures and training curves}\label{app:curves}
+\reportfigure{1}{curves_image_matched.png}{Matched image-only loss and validation macro-F1, seed 42.}
+\reportfigure{1}{curves_text_only.png}{Text-only loss and validation macro-F1, seed 42.}
+\reportfigure{1}{example_inputs.png}{Four training-manifest examples after deterministic RGB letterboxing to $224\times224$, displayed before ImageNet normalization. These illustrate input geometry; training additionally applies the random transforms described in Section 3. Images: Amazon.com, CC BY 4.0.}
+
+\clearpage
+\section{Reconstruction commands}\label{app:commands}
+Run commands from the repository root in an environment compatible with \path{a3_requirements.txt}.
+The examples below reconstruct seed 42; use fresh output directories and replace the seed for 43/44.
+They are instructions, not commands executed during this writing pass. Existing artifacts must not
+be overwritten. Internet access is required to acquire missing source data and pretrained weights.
+
+\subsection{Acquire and prepare the fixed cohort}
+\begin{lstlisting}
+python -m pip install -r a3_requirements.txt
+python scripts/a3_download_abo.py
+python scripts/a3_prepare_abo.py --max-per-class 1250 --seed 42 --phash-distance 4 --download-images --workers 16
+\end{lstlisting}
+The preparation script's default class list is the 12 classes in Table~\ref{tab:data}. Omit
+\texttt{--download-images} when reproducing with the already acquired images. Compare the generated
+manifest hashes with \path{results/a3/eda/a3_eda_summary.json}, rather than generating a new split
+for each training seed. Install a platform-compatible CUDA PyTorch build as described in the
+requirements file when reproducing the main CUDA runs.
+
+\subsection{Train the baselines and multimodal models}
+\begin{lstlisting}
+python -m scripts.a3_train_image configs/a3_image_only_matched.yaml --workers 0 --seed 42 --output-dir outputs/repro_image_seed42
+python -m scripts.a3_train_text configs/a3_text_only.yaml --output-dir outputs/repro_text_seed42
+python -m scripts.a3_train_fusion configs/a3_fusion.yaml --device cuda --output-dir outputs/repro_concat_seed42_cuda --set seed=42
+python -m scripts.a3_train_fusion configs/a3_fusion_gated.yaml --device cuda --output-dir outputs/repro_vector_seed42 --set model.gate=vector train.aux_weight=0.3 seed=42
+python -m scripts.a3_train_fusion configs/a3_fusion_gated.yaml --device cuda --output-dir outputs/repro_fixed_seed42 --set model.gate=fixed train.aux_weight=0.3 seed=42
+\end{lstlisting}
+For text seeds 43/44, use the corresponding YAMLs in \path{results/a3/final/configs/}.
+For the selection grid, vary \texttt{model.gate} and \texttt{train.aux\_weight} only, selecting by
+validation macro-F1 before inspecting test results. The saved selection record is
+\path{results/a3/gated/selection.json}.
+
+\clearpage
+\subsection{Evaluate, mask and analyse saved predictions}
+\begin{lstlisting}
+python -m scripts.a3_evaluate_image configs/a3_image_only_matched.yaml --seed 42 --output-dir outputs/repro_image_seed42
+python -m scripts.a3_evaluate_text outputs/repro_text_seed42/best.pt --split test
+python -m scripts.a3_evaluate_fusion outputs/repro_concat_seed42_cuda/best.pt --split test --device cuda
+python -m scripts.a3_evaluate_fusion outputs/repro_vector_seed42/best.pt --split test --device cuda
+python -m scripts.a3_evaluate_fusion outputs/repro_fixed_seed42/best.pt --split test --device cuda
+python -m scripts.a3_ablation_mask outputs/repro_concat_seed42_cuda/best.pt --device cuda --out results/repro_ablation_seed42
+python -m scripts.a3_modality_analysis --image-pred outputs/a3_image_matched_seed42/test_predictions.csv --fusion-pred outputs/a3_fusion/concat_seed42_cuda/evaluation_best_test/predictions.csv --out results/repro_matched_analysis
+\end{lstlisting}
+The final analysis command intentionally uses the original matched saved prediction paths and the
+default text seed-42 logits/IDs. Override all input paths when analysing a new reproduction. The
+defaults of analysis/ablation scripts may point to old reference runs, so always check explicit paths.
+
+\subsection{Build the report}
+\begin{lstlisting}
+cd reports/a3
+tectonic main.tex
+cp main.pdf NNs_A3_Report.pdf
+\end{lstlisting}
+The LMS filename specified by the handbook is \texttt{NNs\_A3\_Report.pdf}.
+The dataset decision should be recorded
+with its actual date and any conditions in \path{reports/a3/a3_approval.md} when received.
+
+\clearpage
+\section{Team Workload and Contributions}
+\label{app:a3-workload}
+Table~\ref{tab:a3-workload} summarizes the members' documented responsibilities and deliverables
+for Assignment 3. The scopes follow repository authorship, saved artifacts and the report-writing
+record; collaborative work can span several members.
+
+\begin{table}[H]
+\centering\small
+\caption{Assignment 3 workload by member. Original implementations and subsequent integration work are distinguished.}
+\label{tab:a3-workload}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.26\textwidth}Y@{}}
+\toprule
+\textbf{Member} & \textbf{Responsibilities and deliverables}\\
+\midrule
+Nguyễn Nhật Nam\newline 2352778 &
+\textbf{Dataset, initial simple fusion and report.}
+Prepared ABO acquisition, title/image cleaning, duplicate grouping, fixed splits, multimodal EDA
+and the M1 proposal. Implemented the initial ResNet-50/DistilBERT concatenation pipeline and its
+training/evaluation entry points. Led preparation of the modular LaTeX report, figures, result tables,
+references and reconstruction instructions using the saved experiments.\\
+\addlinespace
+Hồ Hồng Phúc Nguyên\newline 2352824 &
+\textbf{Text-only, gated fusion and final experiments.}
+Implemented the DistilBERT text baseline and token-length audit. Refactored the shared data,
+training and evaluation utilities; integrated the image baseline into the common structure.
+Implemented auxiliary-head gated fusion and the fixed-gate control, ran the final CUDA comparisons
+and additional seeds, and prepared masking ablations, modality/error analysis, leakage sensitivity,
+inference benchmarks, training curves and the final experimental summary.\\
+\addlinespace
+Phan Quốc Đại Sơn\newline 2353053 &
+\textbf{Original image-only baseline.}
+Implemented the ResNet-50 image classifier, image preprocessing/data loader and the original
+training/evaluation pipeline. Prepared the data-verification, image-training and evaluation
+notebooks and usage documentation. This original baseline was subsequently refactored and
+extended with the matched training recipe in the final integration work.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Traceability}
+\begin{itemize}
+\item \textbf{Nam:} \texttt{f00f7a0} (ABO preparation, EDA and proposal),
+\texttt{513c77c} (initial fusion pipeline), and the A3 report entry in \path{AI_USAGE.md}.
+\item \textbf{Nguyên:} \texttt{8e93cae} (text-only), \texttt{0020f33} (gated fusion and CUDA runs),
+\texttt{3ca92a7} (matched image recipe and extra seeds), \texttt{83c3eb6} (masking),
+\texttt{0ec3643} (analyses) and \texttt{b0da098} (summary/reproduction guide).
+\item \textbf{Sơn:} \texttt{68e9f7e} (original image-only implementation and notebooks).
+\end{itemize}
+This qualitative record describes the delivered work. Hours and contribution percentages require
+the group's own workload agreement; commit counts are not used to infer them. Nguyễn Nhật Nam
+reviewed the report and this contribution table before requesting final formatting on 2 December 2026.

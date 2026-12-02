@@ -1,0 +1,13 @@
+item_id,product_type,title,image_id,image_path,split
+B01MS62U48,BOOT,Amazon Brand - find. Men's Boots Traveller Lace-Up Brown (Brown) US 12,819BkskmMgL,data/raw/abo/images/small/1f/1fe68bad.jpg,train
+B00018HTFK,CHAIR,"Strathwood Chaise Lounge Cushion, Hunter",3152ZF8MY9L,data/raw/abo/images/small/71/71f18e17.jpg,train
+B0000BVF1Z,FINEEARRING,"IGI-Certified Platinum Princess-Cut Diamond Stud Earrings (1 1/2 cttw, G-H Color, VS2 Clarity)",41IdpJUwfqL,data/raw/abo/images/small/02/02302bca.jpg,train
+B0009KNC5Q,FINENECKLACEBRACELETANKLET,Sterling Silver 12mm Italian Mesh Bracelet,81mchjFLi1L,data/raw/abo/images/small/9e/9eb18652.jpg,train
+B000NGJ41M,FINERING,"Sterling Silver Cubic Zirconia All-Around Band Stacking Ring Set (Set of 3), Size 6",81ppJEr814L,data/raw/abo/images/small/82/826edf50.jpg,train
+B005FTM8Y2,HANDBAG,Classic Accessories Veranda Water-Resistant 24 Inch Jumbo Log Tote,8143Df+YcIL,data/raw/abo/images/small/40/40b4b334.jpg,train
+B06XDD4YTD,RUG,"Rivet Stonewashed Sunset Rug, 4' x 6', Blush",A1uJXsXZ+3L,data/raw/abo/images/small/d5/d5ba8ef4.jpg,train
+B01N34KWQA,SANDAL,"find. Women's Mules with Suede Cross-Over Upper, Black (Black), 5 UK",71LfyvO7ynL,data/raw/abo/images/small/31/31481d38.jpg,train
+B010E6VZL2,SHOES,"Franklin & Freeman Men's Mitchell Plain Toe Chelsea Boot, Black, 12 M",61ZEFSLth4L,data/raw/abo/images/small/a7/a7b2c0f3.jpg,train
+B000HC0E2A,SOFA,Strathwood Falkner 3-Seater Deep Lounge Sofa,712v-LQbOQL,data/raw/abo/images/small/45/456fcad9.jpg,train
+B0006Q5USA,TABLE,Strathwood Basic Elements 43-Inch Round Dining Table,41T3DJ1DVEL,data/raw/abo/images/small/81/810e5213.jpg,train
+B073NZFTGF,WALL_ART,"Amazon Brand – Rivet Set of 4 Silver Geodes Prints Wall Art Decor in Silver Frames, 22"" x 22"" Each, 44"" X 44"" Overall",A1OXU9u9zPL,data/raw/abo/images/small/b7/b79061c9.jpg,train

@@ -1,0 +1,57 @@
+\section{Quantitative results}
+\subsection{Main comparison}
+\begin{table}[H]\centering\small
+\caption{Main results, mean $\pm$ sample standard deviation over seeds 42--44. Scores are fractions.}
+\begin{tabular}{@{}lccc@{}}\toprule
+Model & Test accuracy & Test macro-F1 & Validation macro-F1\\\midrule
+Image-only matched & $.9091\pm.0020$ & $.9190\pm.0023$ & $.9468\pm.0027$\\
+Text-only & $.9301\pm.0052$ & $.9401\pm.0044$ & $.9691\pm.0004$\\
+Simple fusion (CUDA) & $\mathbf{.9417\pm.0057}$ & $\mathbf{.9493\pm.0047}$ & $.9806\pm.0022$\\
+Fixed gate, $\lambda=.3$ & $.9401\pm.0038$ & $.9484\pm.0036$ & $\mathbf{.9830\pm.0012}$\\
+Learned vector, $\lambda=.3$ & $.9379\pm.0028$ & $.9461\pm.0026$ & $.9796\pm.0013$\\\bottomrule
+\end{tabular}\label{tab:main}
+\end{table}
+Concatenation has the highest mean test macro-F1 and accuracy. Text-only is stronger than the
+matched image baseline, which is plausible given explicit product words in titles. Fusion still adds
+information beyond text. The fixed gate has the highest mean validation F1, demonstrating that
+validation ranking does not perfectly transfer to this test partition. We do not use the observed test
+ranking to change the already selected gated configuration.
+
+\begin{table}[H]\centering\small
+\caption{Paired test macro-F1 differences in percentage points. Rounded values may not subtract exactly from Table~\ref{tab:main}.}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Comparison & Seed 42 & Seed 43 & Seed 44 & Mean $\pm$ SD\\\midrule
+Simple $-$ text & +1.90 & +0.25 & +0.59 & $+.91\pm.87$\\
+Simple $-$ image matched & +3.39 & +3.04 & +2.65 & $+3.02\pm.37$\\
+Learned $-$ simple & -1.10 & -0.09 & +0.25 & $-.31\pm.70$\\
+Fixed $-$ simple & -1.02 & +0.22 & +0.54 & $-.09\pm.82$\\
+Learned $-$ fixed & -0.09 & -0.31 & -0.29 & $-.23\pm.12$\\\bottomrule
+\end{tabular}\label{tab:paired}
+\end{table}
+E1 meets the descriptive all-seed criterion against both unimodal models. E2 does not: learned
+gating has mixed signs against simple fusion and is below the fixed control in every seed. Three
+runs support a consistent observed direction for E1 but are insufficient for strong population-level
+claims. The seed-level scores and selected epochs are listed in Appendix~\ref{app:runs}.
+
+\subsection{Per-class performance}
+\begin{table}[H]\centering\small
+\caption{Test class F1 for the matched seed-42 comparison. ``Necklace group'' is the native compound tag.}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Class & Support & Image F1 & Title F1 & Fusion F1\\\midrule
+BOOT & 91 & .9055 & .8187 & .9305\\
+CHAIR & 125 & .9153 & .9136 & .9508\\
+FINEEARRING & 72 & .9730 & 1.0000 & .9931\\
+Necklace group & 94 & .9626 & .9789 & .9789\\
+FINERING & 90 & .9831 & .9831 & .9831\\
+HANDBAG & 68 & 1.0000 & 1.0000 & 1.0000\\
+RUG & 82 & .9880 & 1.0000 & 1.0000\\
+SANDAL & 85 & .7458 & .8710 & .8605\\
+SHOES & 125 & .7027 & .7823 & .8477\\
+SOFA & 97 & .9038 & .9010 & .9347\\
+TABLE & 74 & .9865 & .9793 & .9933\\
+WALL\_ART & 60 & .9833 & 1.0000 & .9833\\\bottomrule
+\end{tabular}
+\end{table}
+BOOT, CHAIR and SHOES benefit from fusion in this seed, while SANDAL is slightly below title-only.
+Perfect scores on small class subsets do not establish general performance on unseen catalogue
+families. F1 also reflects false positives: full recall for FINEEARRING does not require F1 to be 1.

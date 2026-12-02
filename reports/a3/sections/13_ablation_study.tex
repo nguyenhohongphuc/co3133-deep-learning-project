@@ -1,0 +1,57 @@
+\section{Ablations and sensitivity analysis}\label{sec:ablation}
+\subsection{Masking one modality}
+For each saved concatenation checkpoint, we evaluate the original embeddings and then replace
+one entire modality embedding with zero. We do not retrain the head or supply a blank image/title.
+The full-input result matches the corresponding saved test result before differences are computed.
+
+\begin{table}[H]\centering\small
+\caption{Change from full-input concatenation, mean $\pm$ SD over three seeds, in percentage points.}
+\begin{tabular}{@{}llrr@{}}\toprule
+Split & Intervention & $\Delta$ macro-F1 & $\Delta$ accuracy\\\midrule
+Validation & Zero image embedding & $-9.57\pm.23$ & $-9.38\pm.33$\\
+Validation & Zero title embedding & $-6.64\pm.65$ & $-7.06\pm.66$\\
+Test & Zero image embedding & $-6.55\pm.62$ & $-6.87\pm.52$\\
+Test & Zero title embedding & $-7.16\pm.96$ & $-7.46\pm1.09$\\\bottomrule
+\end{tabular}
+\end{table}
+Both interventions reduce macro-F1 in every seed on both splits, supporting contributions from
+both modalities. The larger drop switches from image masking on validation to title masking on
+test. Hence the results do not establish one universally dominant modality. Zeroed embeddings
+are out of the training distribution; the probe measures dependence of the trained model, not
+the best achievable unimodal performance or real-world missing-input robustness.
+
+\subsection{Gate type, auxiliary weight and fixed control}
+\begin{table}[H]\centering\small
+\caption{Seed-42 validation-only grid used to select the learned gated configuration.}
+\begin{tabular}{@{}lrr@{}}\toprule
+Gate & Auxiliary weight $\lambda$ & Validation macro-F1\\\midrule
+Scalar & .3 & .9456\\
+Scalar & 1.0 & .9483\\
+Vector & .3 & \textbf{.9783}\\
+Vector & 1.0 & .9765\\\bottomrule
+\end{tabular}
+\end{table}
+The vector gate substantially exceeds the scalar candidates on this validation grid, motivating
+vector/$0.3$ selection. This is a single-seed tuning comparison, not replicated evidence that vector
+gating is generally superior. Against the fixed-$0.5$ control across three test seeds, the learned
+gate loses .23$\pm$.12 F1 points on average. Fixed versus concatenation changes sign across seeds.
+No $\lambda=0$ experiment was run, so the independent contribution of auxiliary supervision remains
+unresolved. The controls support a negative result for the selected learned gate, rather than a
+claim that all possible gating methods fail.
+
+\subsection{Near-training image sensitivity}
+Removing all 116 test items whose nearest training image is within pHash distance six leaves 947
+items. We recompute metrics from the same saved predictions without changing models or labels.
+\begin{table}[H]\centering\small
+\caption{Test macro-F1 before and after the wider pHash exclusion (three seeds).}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Model & Full test & Filtered test & Mean change (pp)\\\midrule
+Image matched & $.9190\pm.0023$ & $.9172\pm.0022$ & -.18\\
+Text-only & $.9401\pm.0044$ & $.9392\pm.0064$ & -.09\\
+Concatenation & $.9493\pm.0047$ & $.9491\pm.0056$ & -.02\\
+Learned vector gate & $.9461\pm.0026$ & $.9461\pm.0029$ & -.01\\\bottomrule
+\end{tabular}
+\end{table}
+The ranking and positive concatenation-versus-unimodal paired differences persist. This makes
+the main conclusion less sensitive to this particular near-duplicate definition. It does not rule out
+broader catalogue-family correlations or duplicate relationships that pHash fails to capture.

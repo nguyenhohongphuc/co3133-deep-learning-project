@@ -1,0 +1,77 @@
+\section{Dataset description and exploratory analysis}
+\subsection{Source, licence and selected scope}
+ABO provides catalogue metadata and product images linked by identifiers\cite{abo_paper,abo}.
+We downloaded the official listing archive and image index on 18 November 2026, then acquired
+the native small main images for the selected classes. Data and reproduced photographs are credited
+to Amazon.com under CC BY 4.0. We use a custom 12-class subset, rather than claiming results on
+the full ABO benchmark. No artificial image--text matching or generated captions are used.
+
+The raw archive contains 147,702 records. Of these, 121,488 unique items have English titles and
+pairing metadata; 19,904 fall in the selected class scope before image validation. Cleaning leaves
+19,230 pairs. A cap of 1,250 items per class yields 10,627 experimental pairs and 8,739 distinct
+main-image IDs. Only CHAIR and SHOES exceed the cap. The selection seed is 42; training seeds
+42--44 reuse this same fixed cohort and split.
+
+\begin{table}[H]\centering\small
+\caption{Selected cohort and fixed split. ``Necklace group'' abbreviates the native tag
+\texttt{FINENECKLACEBRACELETANKLET}; the mapping itself is unchanged.}
+\begin{tabular}{@{}rlrrrr@{}}\toprule
+ID & Native class & Selected & Train & Validation & Test\\\midrule
+0 & BOOT & 909 & 727 & 91 & 91\\
+1 & CHAIR & 1,250 & 1,000 & 125 & 125\\
+2 & FINEEARRING & 724 & 580 & 72 & 72\\
+3 & Necklace group & 939 & 751 & 94 & 94\\
+4 & FINERING & 898 & 718 & 90 & 90\\
+5 & HANDBAG & 681 & 545 & 68 & 68\\
+6 & RUG & 817 & 653 & 82 & 82\\
+7 & SANDAL & 850 & 680 & 85 & 85\\
+8 & SHOES & 1,250 & 1,000 & 125 & 125\\
+9 & SOFA & 969 & 775 & 97 & 97\\
+10 & TABLE & 742 & 594 & 74 & 74\\
+11 & WALL\_ART & 598 & 478 & 60 & 60\\\midrule
+ & Total & 10,627 & 8,501 & 1,063 & 1,063\\\bottomrule
+\end{tabular}\label{tab:data}
+\end{table}
+The largest-to-smallest class ratio is 2.09. Test support ranges from 60 to 125, motivating macro-F1
+alongside accuracy. Twelve classes and over 10,000 pairs exceed the handbook's default scale
+guidance, but meeting scale requirements does not substitute for instructor approval.
+\reportfigure{.95}{a3_class_distribution.png}{Class distribution in the selected cohort and fixed grouped split. Source: saved multimodal EDA.}
+
+\subsection{Text and image properties}
+Titles contain 2--45 whitespace-separated words (median 12, 95th percentile 19) and 11--321
+characters (median 75). The actual DistilBERT tokenizer produces median lengths of 22/23/22
+tokens on train/validation/test, with maxima 72/68/65. Thus the chosen limit of 96 truncates no
+title in this cohort. These token statistics are stronger evidence for the limit than word counts alone.
+
+Small images have a maximum axis of 256 pixels. The selected short side ranges from 40 to 256
+pixels (median 197), and width/height ratios span 0.156--4.741. Aspect-preserving letterboxing avoids
+stretching long rugs, jewellery or furniture, although resizing cannot recover detail absent from
+the small source images. All selected inputs have both a readable image and a nonempty title.
+\reportfigure{.95}{a3_token_lengths.png}{Median, 95th percentile and maximum DistilBERT token lengths from the saved tokenizer audit. The 96-token cap exceeds every observed title length.}
+
+\subsection{Label semantics and paired-data audit}
+The target is a single native \texttt{product\_type}, not a multilabel vector. The separate catalogue
+\texttt{node} field does not establish that SHOES is the parent of BOOT or SANDAL in this target.
+These tags may nevertheless overlap in everyday language. We retain the source tags rather than
+silently converting the problem to a new taxonomy.
+
+Source-record checks match all 10,627 selected image/title/label triples to their listing provenance.
+A visual review covers 36 pairs: two fixed-seed random examples per class and 12 flagged examples.
+All are compatible at the broad product-family level; nine show overlapping footwear categories
+and one shows a fabric swatch under SOFA. This deliberately enriched review is not an estimate of
+population label error. Automated title flags identify 45 SHOES titles mentioning boots, 97 mentioning
+sandals and 76 furniture titles mentioning accessories, totalling 218 candidates for review.
+Flags do not automatically remove or relabel items.
+
+\clearpage
+\subsection{Native image--title examples}
+Figure~\ref{fig:dataset-examples} shows one native training listing per class, selected by the first
+item ID within each class. Each photograph is paired with its complete source title and item ID.
+The CHAIR cushion and the boot-shaped SHOES example illustrate the broad native catalogue tags;
+we retain these source labels. Display resizing is for the report only.
+\begin{figure}[H]\centering
+\includegraphics[width=.94\textwidth]{\reportroot assets/dataset_native_examples.jpg}
+\caption{Twelve native training image--title pairs, one per retained class. The displayed necklace/bracelet/anklet heading abbreviates \texttt{FINENECKLACEBRACELETANKLET}. Photographs and titles: Amazon.com, CC BY 4.0. Item provenance is saved with the report assets.}
+\label{fig:dataset-examples}
+\end{figure}
+\clearpage
