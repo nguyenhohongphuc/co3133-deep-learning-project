@@ -1,0 +1,28 @@
+\section{Reproducibility and artifact map}
+The experiment snapshot is \texttt{ef95456}; report edits are a working-tree addition to that snapshot.
+The repository supplies \path{a3_requirements.txt}, shared split CSVs and \path{labels.json},
+preparation scripts, model implementations, run configurations, histories, metrics and predictions.
+Source URLs/checksums and image receipts are recorded under \path{data/raw/abo/} and
+\path{results/a3/data/summary.json}. The selected-pair manifest SHA-256 is
+\path{dc5c98e0605297c5517da6e9b145f6c50693b68d8d898d6f5d66eed8049e5048}.
+
+\begin{table}[H]\centering\small
+\caption{Main implementation and evidence locations, relative to the repository root.}
+\begin{tabularx}{\textwidth}{@{}p{0.27\textwidth}Y@{}}\toprule
+Role & Location\\\midrule
+Download / preparation & \path{scripts/a3_download_abo.py}, \path{scripts/a3_prepare_abo.py}\\
+Splits / class IDs & \path{data/processed/abo/}\; (train, validation, test, selected pairs, labels)\\
+Shared data pipeline & \path{src/a3/data.py}\\
+Models & \path{src/a3/models/}\; (image-only, text-only, fusion)\\
+Fusion training / evaluation & \path{src/a3/fusion_engine.py}, \path{scripts/a3_train_fusion.py}, \path{scripts/a3_evaluate_fusion.py}\\
+Main results & \path{results/a3/FINAL_SUMMARY.md}, \path{outputs/}, \path{results/a3/text_only_seed42/}\\
+Gate selection / analysis & \path{results/a3/gated/selection.json}, \path{results/a3/gated/gate_summary.json}\\
+Matched modality analysis & \path{results/a3/analysis_matched_seed42/}\\
+Ablation / leakage / timings & \path{results/a3/ablation_cuda/}, \path{results/a3/leakage/}, \path{results/a3/inference_time/}\\\bottomrule
+\end{tabularx}
+\end{table}
+Appendix~\ref{app:commands} gives reconstruction commands, with explicit vector-gate overrides
+and CUDA output names to avoid accidentally reproducing a default scalar or MPS reference run.
+Training requires the source images and pretrained weights; evaluating a saved run requires its
+\texttt{best.pt} and associated tokenizer/configuration. A local report build uses the copied assets
+under \path{reports/a3/assets/} and does not require model checkpoints or network access.

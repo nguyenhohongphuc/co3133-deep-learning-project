@@ -45,3 +45,8 @@ GROUP_INFO.md
 /reports/a2/main.pdf
 /reports/a2/main.log
 /reports/a2/main.synctex.gz
+
+# A3 LaTeX build outputs (keep the named report PDF exports)
+/reports/a3/main.pdf
+/reports/a3/main.log
+/reports/a3/main.synctex.gz

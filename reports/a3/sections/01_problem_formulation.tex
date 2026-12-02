@@ -1,0 +1,94 @@
+\section{Problem formulation}
+
+\subsection{Motivation}
+Product catalogues describe an item through a photograph and a listing title. The image shows its
+appearance; the title may identify its product family, material or use. These sources can supply
+complementary details or conflicting evidence.
+
+Amazon Berkeley Objects (ABO) links product metadata to native catalogue images\cite{abo_paper,abo}.
+We use each listing's main photograph and English-locale title to predict its product type. The study
+asks when combining modalities helps and whether learned gating adds value beyond concatenation.
+
+\subsection{Input, output and prediction unit}
+The prediction unit is one retained listing, identified by \texttt{item\_id}. Its main image and title
+come from the same source record, paired using \texttt{item\_id} and \texttt{main\_image\_id}.
+
+\begin{table}[h]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}p{0.25\textwidth}Y@{}}
+\toprule
+\textbf{Component} & \textbf{Definition} \\
+\midrule
+Image input & One main product photograph, decoded to RGB and passed through the image preprocessing pipeline. \\
+Text input & One cleaned title selected using the source English-locale metadata. \\
+Target & One of 12 retained native \texttt{product\_type} tags, using the shared \texttt{labels.json} mapping. \\
+Prediction & A vector of 12 class scores followed by an argmax prediction. \\
+Split unit & A group of related listings used to keep repeated or closely related records together. The group ID is not a model input. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The cohort contains 10,627 pairs: 8,501 training, 1,063 validation and 1,063 test samples\cite{artifacts}.
+Each listing has one target. The retained source tags are modeled as flat classes, without inferring
+a new hierarchy or relabeling items from title keywords.
+
+\begin{samepage}
+\subsection{Mathematical formulation and evaluation objective}
+Let the dataset be
+\[
+\mathcal{D}=\{(x_i,t_i,y_i,g_i)\}_{i=1}^{N},\qquad
+y_i\in\{0,\ldots,C-1\},\quad C=12,
+\]
+where $x_i$ is an image, $t_i$ is its paired title, $y_i$ is the source-derived class, and $g_i$
+identifies the group used for splitting. The classifier uses only the two modalities:
+\end{samepage}
+\[
+z_i=f_{\theta}(x_i,t_i)\in\mathbb{R}^{C},\qquad
+\widehat y_i=\underset{c\in\{0,\ldots,C-1\}}{\operatorname{argmax}}\;z_{ic}.
+\]
+Labels supervise training; group IDs determine splitting. Neither is a model input.
+
+\begin{samepage}
+The primary metric is macro-F1, which assigns equal weight to each retained class:
+\[
+F_{1,\mathrm{macro}}=\frac{1}{C}\sum_{c=0}^{C-1}F_{1,c},
+\qquad F_{1,c}=\frac{2P_cR_c}{P_c+R_c}.
+\]
+Here $P_c$ and $R_c$ are class precision and recall; undefined class scores are zero, consistent with
+macro averaging and zero-division handling in the metric API\cite{metrics}. Accuracy is a
+secondary metric. Per-class scores, confusion matrices, examples and compute costs support interpretation.
+Checkpoints are selected by validation macro-F1 before test evaluation.
+\end{samepage}
+
+\subsection{Research questions}
+\begin{enumerate}
+\item \textbf{Combining modalities.} Does simple fusion improve over image-only and title-only
+baselines under the shared split and main training protocol?
+\item \textbf{Value of learned gating.} Does the implemented learned-gate model improve over
+concatenation and a fixed-gate control? The control separates learning the gate from adding projections
+and auxiliary classification losses.
+\item \textbf{Modality interaction.} When do the image and title support one another, when do their
+predictions conflict, and what happens when either modality's embedding is masked at inference?
+\end{enumerate}
+
+Main comparisons use CUDA runs for seeds 42, 43 and 44\cite{artifacts}, reporting mean, sample standard
+deviation and paired differences. Three seeds do not establish statistical significance. Learned gating
+is a hypothesis to evaluate, rather than an assumed improvement.
+
+\subsection{Main difficulties and scope}
+\begin{itemize}
+\item \textbf{Catalogue semantics.} \texttt{SHOES}, \texttt{BOOT} and \texttt{SANDAL} overlap in ordinary
+descriptions. Furniture tags may include accessories. The task predicts the retained catalogue tag,
+including this ambiguity.
+\item \textbf{Correlated listings.} Shared images, titles and product styles require group-based
+splitting and overlap checks. Similarities beyond the grouping thresholds remain a limitation.
+\item \textbf{Unequal evidence.} Noisy titles and ambiguous photographs can disagree. All selected
+pairs contain both modalities; inference-time masking measures dependence, not training for naturally missing inputs.
+\item \textbf{Fairness and scope.} Remaining differences in heads, fine-tuning, precision and hardware
+must be disclosed. Conclusions concern this selected 12-class cohort and its fixed split.
+\end{itemize}
+
+The study compares two unimodal baselines, concatenation, learned gating and a fixed-gate control,
+supported by modality-interaction examples, masking ablations and near-duplicate sensitivity analysis.
+The following sections describe the dataset, methods and evidence.

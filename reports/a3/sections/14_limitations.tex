@@ -1,0 +1,19 @@
+\section{Limitations and threats to validity}
+\begin{enumerate}
+\item \textbf{Selected scope.} Twelve manually chosen tags, an English-title requirement and a
+class cap define a custom cohort. Results do not represent all ABO categories or multilingual products.
+\item \textbf{Catalogue ambiguity.} Retained flat tags overlap semantically; excluding identical-pixel
+label conflicts can also remove legitimate catalogue distinctions. Automated flags do not resolve taxonomy.
+\item \textbf{Dependence and split coverage.} Grouping prevents specified exact overlaps but leaves
+some near variants. A large transitive component and repeated images reduce effective independence.
+Only one grouped split is studied; three training seeds do not measure split uncertainty.
+\item \textbf{Limited model controls.} Head structure, frozen dropout, precision and shuffle behaviour
+are not perfectly matched. Gate tuning uses one seed and four settings; auxiliary-loss effects are not
+isolated by a zero-weight run. Neither cross-attention nor alternative pretrained backbones is evaluated.
+\item \textbf{Incomplete provenance and verification.} The original text seed-42 environment is
+inferred. This writing pass verifies saved records and predictions rather than performing a fresh
+checkpoint-based reproduction. Additional checkpoint downloads were deferred.
+\item \textbf{Robustness and administration.} No naturally missing-modality, distribution-shift or
+calibration benchmark is available. The dataset approval record remains pending in the repository.
+The report does not claim that this administrative requirement has been satisfied.
+\end{enumerate}

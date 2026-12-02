@@ -1,0 +1,36 @@
+\section{Loss functions and optimization}
+For logits $z$ and target $y$, we use unweighted cross-entropy\cite{crossentropy}:
+\[
+\ell(z,y)=-z_y+\log\sum_{c=0}^{11}\exp z_c.
+\]
+Both unimodal baselines and concatenation minimize mean cross-entropy. Gated and fixed-gate
+models minimize
+\[
+\mathcal{L}=\frac{1}{B}\sum_i\left[\ell(z_i,y_i)+
+\lambda\bigl(\ell(a_{I,i},y_i)+\ell(a_{T,i},y_i)\bigr)\right].
+\]
+No contrastive objective, class weighting or label smoothing is added. The auxiliary terms encourage
+each original embedding to retain class information. They also change the optimization problem,
+so any difference from concatenation cannot be attributed solely to the gate.
+
+\begin{table}[H]\centering\small
+\caption{Main training recipe. Residual differences are disclosed in Section~\ref{sec:protocol}.}
+\begin{tabularx}{\textwidth}{@{}p{0.32\textwidth}Y@{}}\toprule
+Setting & Value\\\midrule
+Optimizer / weight decay & AdamW\cite{adamw} / 0.01\\
+Head / encoder learning rate & $10^{-3}$ / $2\times10^{-5}$\\
+Batch size / gradient norm clip & 32 / 1.0\\
+Maximum epochs / early-stop patience & 15 / 4 validation checks\\
+Encoder schedule & Epochs 1--2: frozen; from epoch 3: ResNet layer4 and/or final two DistilBERT blocks unfrozen\\
+Learning-rate schedule & Per-batch cosine decay, zero learning-rate warmup steps\cite{schedules}\\
+Checkpoint criterion & Highest validation macro-F1\\
+Numerical precision & CUDA AMP fp16 for image/fusion; fp32 for text-only\\
+Random seeds & 42, 43, 44 (fixed data split)\\\bottomrule
+\end{tabularx}
+\end{table}
+The two frozen epochs train the heads; they are not learning-rate warmup. Earlier ResNet stages and
+the text embeddings/first four Transformer blocks remain frozen. Fusion keeps frozen encoder
+modules in evaluation mode, fixing batch-normalization statistics and disabling frozen dropout.
+With AMP, the scheduler advances only on successful optimizer steps. For gated runs, the logged
+\texttt{loss} is fusion cross-entropy, whereas \texttt{objective} includes auxiliary losses.
+The learning curves therefore compare output classification loss rather than differently weighted totals.
