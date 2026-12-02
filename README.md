@@ -16,9 +16,9 @@ Repository: **<https://github.com/nguyenhohongphuc/co3133-deep-learning-project>
 
 | Full name | Student ID | Main role | GitHub |
 |---|---|---|---|
-| Nguyễn Nhật Nam | 2352778 | A1: EDA and data pipeline; Linear and MLP models; A1 report. A3: ABO dataset preparation, EDA and proposal; initial simple-fusion pipeline; A3 report | <https://github.com/nnam128> |
-| Hồ Hồng Phúc Nguyên | 2352824 | A1: training and evaluation framework; CNN; final runs; repository, README and GitHub Pages. A3: text-only baseline; shared code refactor; gated fusion and fixed-gate control; final multi-seed runs, ablations and analyses | <https://github.com/nguyenhohongphuc> |
-| Phan Quốc Đại Sơn | 2353053 | A1: LSTM over rows/columns/patches and the patch Transformer. A3: original image-only ResNet-50 baseline, image data loader and notebooks | <https://github.com/sonphan-02> |
+| Nguyễn Nhật Nam | 2352778 | A1: EDA and data pipeline; Linear and MLP models; A1 report. A2: *Evaluation and report.* Implemented the checkpoint evaluator, ran the cleaned test comparison, and prepared the qualitative examples and error analysis. Led the section-by-section development of the LaTeX report and assembled its tables and figures. A3: ABO dataset preparation, EDA and proposal; initial simple-fusion pipeline; A3 report | <https://github.com/nnam128> |
+| Hồ Hồng Phúc Nguyên | 2352824 | A1: training and evaluation framework; CNN; final runs; repository, README and GitHub Pages. A2: *Data and training.* Prepared the dataset proposal, conducted EDA, and built the cleaned split. Implemented the data and training pipeline, trained the scratch CNN, and ran the paired frozen and full ResNet-50 experiments. A3: text-only baseline; shared code refactor; gated fusion and fixed-gate control; final multi-seed runs, ablations and analyses | <https://github.com/nguyenhohongphuc> |
+| Phan Quốc Đại Sơn | 2353053 | A1: LSTM over rows/columns/patches and the patch Transformer. A2: *Presentation.* Led preparation of the final presentation deck, organizing the dataset, methodology, experiment results, and error analysis for the oral presentation. A3: original image-only ResNet-50 baseline, image data loader and notebooks | <https://github.com/sonphan-02> |
 
 > Do not invent GitHub profile links. Leave the cell blank if a member has no profile.
 
