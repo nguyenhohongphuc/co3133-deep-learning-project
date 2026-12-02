@@ -6,19 +6,19 @@ Instructor: Lê Thành Sách · LMS: <https://lms.hcmut.edu.vn/course/view.php?i
 Course website (GitHub Pages): **<https://nguyenhohongphuc.github.io/co3133-deep-learning-project/>**
 Repository: **<https://github.com/nguyenhohongphuc/co3133-deep-learning-project>**
 
-| Assignment | Topic | Weight | Page |
-|---|---|---|---|
-| 1 | Foundations of Deep Learning Pipelines and Architectures | 40% | `docs/assignments/assignment-1.html` |
-| 2 | Deep Learning on Large-Scale Data and Specialized Tasks | 30% | `docs/assignments/assignment-2.html` |
-| 3 | Multimodal Deep Learning | 30% | `docs/assignments/assignment-3.html` |
+| Assignment | Topic | Weight | Page | Report / slides / video |
+|---|---|---|---|---|
+| 1 | Foundations of Deep Learning Pipelines and Architectures | 40% | [assignment-1.html](https://nguyenhohongphuc.github.io/co3133-deep-learning-project/assignments/assignment-1.html) | [report](https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a1/NNs_A1_Report.pdf) · [slides](https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a1/NNs_A1_Slides.pdf) · [video](https://youtu.be/Ep1gjvs-NK0) |
+| 2 | Deep Learning on Large-Scale Data and Specialized Tasks | 30% | [assignment-2.html](https://nguyenhohongphuc.github.io/co3133-deep-learning-project/assignments/assignment-2.html) | [report](https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a2/NNs_A2_Report.pdf) · [slides](https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a2/NNs_A2_Slides.pdf) · [video](https://youtu.be/4ccXmZz7Z1g) |
+| 3 | Multimodal Deep Learning | 30% | [assignment-3.html](https://nguyenhohongphuc.github.io/co3133-deep-learning-project/assignments/assignment-3.html) | [report](https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a3/NNs_A3_Report.pdf) · [slides](https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a3/NNs_A3_Slides.pdf) · [video](https://youtu.be/8RsSaYniSqo) |
 
 ## Group members
 
 | Full name | Student ID | Main role | GitHub |
 |---|---|---|---|
-| Nguyễn Nhật Nam | 2352778 | [role] | <https://github.com/nnam128> |
-| Hồ Hồng Phúc Nguyên | 2352824 | [role] | <https://github.com/nguyenhohongphuc> |
-| Phan Quốc Đại Sơn | 2353053 | [role] | <https://github.com/sonphan-02> |
+| Nguyễn Nhật Nam | 2352778 | A1: EDA and data pipeline; Linear and MLP models; A1 report. A3: ABO dataset preparation, EDA and proposal; initial simple-fusion pipeline; A3 report | <https://github.com/nnam128> |
+| Hồ Hồng Phúc Nguyên | 2352824 | A1: training and evaluation framework; CNN; final runs; repository, README and GitHub Pages. A3: text-only baseline; shared code refactor; gated fusion and fixed-gate control; final multi-seed runs, ablations and analyses | <https://github.com/nguyenhohongphuc> |
+| Phan Quốc Đại Sơn | 2353053 | A1: LSTM over rows/columns/patches and the patch Transformer. A3: original image-only ResNet-50 baseline, image data loader and notebooks | <https://github.com/sonphan-02> |
 
 > Do not invent GitHub profile links. Leave the cell blank if a member has no profile.
 

@@ -231,6 +231,78 @@ Copy the template below for every distinct use. Group the entries by assignment.
 - **Sources used for verification:** Official ABO website, downloaded Amazon source metadata/image index and license, source-image transfer receipts, and the generated CSV manifests and data-audit outputs.
 - **Member responsible for final verification:** Nguyễn Nhật Nam (2352778).
 
+**A3 image-only baseline (M2)**
+
+- **Tool:** ChatGPT (GPT-6.2)
+- **Used by:** Phan Quốc Đại Sơn (2353053)
+- **Time / stage:** 24 Nov 2026; implementation of the A3 image-only baseline for the M2 Draft
+- **Purpose:** coding assistance, experiment design
+- **Affected assignment section(s) and files:** the original `src/a3_image_only/` package (ResNet-50 classifier, image
+  preprocessing/data loader, training and evaluation), now refactored into `src/a3/models/image_only.py`,
+  `src/a3/image_engine.py`, `scripts/a3_train_image.py`, `scripts/a3_evaluate_image.py`; notebooks
+  `notebooks/a3_image_only_0{1,2,3}_*.ipynb`; report sections on the image-only model. The use is also noted in
+  `src/a3_image_only/README.md`.
+- **Representative prompt (or prompt-log link):** [to be filled in by Phan Quốc Đại Sơn]
+- **How the output was edited and verified:** [to be filled in by Phan Quốc Đại Sơn: what was changed and how the code was
+  run and checked]. The code was later refactored with equivalence checks (see the next entry), and every image-only score
+  in the final report comes from saved runs (`outputs/a3_image_matched_seed{42,43,44}`).
+- **Sources used for verification:** [to be filled in by Phan Quốc Đại Sơn]
+- **Member responsible for final verification:** Phan Quốc Đại Sơn (2353053)
+
+**A3 code refactor, improved fusion, extra seeds, ablation and analyses**
+
+- **Tool:** Claude (Claude Code, model Opus 5.5)
+- **Used by:** Hồ Hồng Phúc Nguyên (2352824)
+- **Time / stage:** 29 Nov – 1 Dec 2026; A3 refactor after the M2 draft, then the M3 Final experiments
+- **Purpose:** coding assistance, debugging, test generation, architecture and experiment design, result analysis, report
+  writing (summary tables). The member set every decision (what to merge or delete, recipe for the matched image-only model,
+  gate inputs, λ grid, seeds, which results to keep); Claude implemented, ran and checked them.
+- **Affected assignment section(s) and files:**
+  - Shared code (refactor): `src/a3/data.py`, `src/a3/engine.py` (new), `src/a3/fusion_engine.py`, `src/a3/image_engine.py`
+    (new), `src/a3/models/image_only.py` (new), `src/a3/models/fusion.py`; removed `src/a3/fusion_data.py` and the
+    `src/a3_image_only/` package (its README kept); image-only notebooks moved to `notebooks/a3_image_only_0{1,2,3}_*.ipynb`.
+  - Training / evaluation scripts: `scripts/a3_train_image.py` and `scripts/a3_evaluate_image.py` (from the old image-only
+    package), `scripts/a3_train_text.py`, `scripts/a3_evaluate_text.py` (new), `scripts/a3_train_fusion.py`,
+    `scripts/a3_evaluate_fusion.py`, `scripts/a3_overfit32.py`, `scripts/a3_token_lengths.py`, `scripts/a3_eda.py`.
+  - Improved fusion: `GatedFusionClassifier` in `src/a3/models/fusion.py`, auxiliary loss and gate output in
+    `src/a3/fusion_engine.py`, `--set` overrides in `scripts/a3_train_fusion.py`.
+  - Image-only "matched" recipe (staged fine-tuning, two learning rates, per-batch cosine, clipping, patience, `--seed`):
+    `src/a3/models/image_only.py`, `src/a3/image_engine.py`, `scripts/a3_train_image.py`.
+  - New experiment and analysis scripts: `scripts/a3_check_data_equivalence.py`, `scripts/a3_modality_analysis.py`,
+    `scripts/a3_ablation_mask.py`, `scripts/a3_gate_analysis.py`, `scripts/a3_gated_status.py`, `scripts/a3_gated_queue.sh`,
+    `scripts/a3_final_queue.sh`, `scripts/a3_final_summary.py`, `scripts/a3_data_checks.py`, `scripts/a3_inference_time.py`,
+    `scripts/a3_plot_curves.py`.
+  - Configs: `configs/a3_image_only.yaml` (new), `configs/a3_image_only_matched.yaml` (new), `configs/a3_fusion_gated.yaml`
+    (new), `configs/a3_text_only.yaml`; seed configs in `results/a3/final/configs/`.
+  - Tests: `tests/test_a3_engine.py` (new), `tests/test_a3_fusion.py`.
+  - Other: `a3_requirements.txt`, `.gitignore`, `README.md` (A3 reproduction guide), `reports/a3/a3_refactor_data_loader.md`;
+    result folders `results/a3/{analysis,analysis_matched_seed42,ablation,ablation_cuda,gated,final,leakage,data_checks,
+    inference_time,curves}/` and `results/a3/FINAL_SUMMARY.md`.
+- **Representative prompts (paraphrased from the member's messages):** "Merge the duplicated data loaders without changing
+  behaviour; stop and ask if the data differ"; "Implement gated fusion per handbook 29.1, choose λ and gate type on validation
+  only, add a fixed-gate ablation"; "Add an image-only config with exactly the fusion image-branch recipe, keep the old config
+  unchanged, and run seeds 42–44"; "Rerun the masking ablation on the CUDA checkpoints; configuration (a) must match the saved
+  numbers or stop".
+- **How the output was edited and verified:**
+  - Every refactor step was checked against the pre-refactor code (tag `a3-draft` or the previous commit): identical data
+    tensors (`scripts/a3_check_data_equivalence.py`), and identical training histories, weights and test metrics when old and
+    new code were run on the same small subset, on CPU and on GPU with AMP. The text-only model retrained to exactly the
+    committed numbers.
+  - Simple fusion was checked to be bit-identical before and after the gated-fusion changes; the old image-only config was
+    checked to be bit-identical after the matched-recipe option was added; resume with early stopping was tested against an
+    uninterrupted run. `tests/test_a3_engine.py` and `tests/test_a3_fusion.py` pass.
+  - Every reported number comes from a real run saved in `outputs/` or `results/` (training logs, `metrics.json`,
+    `predictions.csv`); the ablation's unmasked configuration reproduces the saved metrics exactly for all three seeds; test
+    sets were evaluated only after the configuration was chosen on validation. Exception, disclosed in the report: the matched
+    image-only recipe was introduced after the M2 test scores had been seen.
+  - Errors found and fixed during the work include a wrong error-group count in the modality analysis (groups did not add up
+    to the number of errors), a misleading "−3.44" wording for an increase, GPU warm-up time included in timings, a
+    first version of the patience counter on resume that was hard to read and unverified (rewritten and tested), and a summary sentence about validation loss that did not match the
+    curves. The member reviewed the tables and decided the leakage gray zone (pHash ≤ 6 bits) is a limitation, not leakage.
+- **Sources used for verification:** course handbook (§§5.2, 29.1, 29.2); PyTorch, torchvision and Hugging Face
+  Transformers documentation; scikit-learn metrics (macro-F1 cross-check); the repository's tests and saved run outputs.
+- **Member responsible for final verification:** Hồ Hồng Phúc Nguyên (2352824)
+
 **A3 report -- reviewed manuscript and final formatting**
 
 - **Tool:** OpenAI Codex (model identifier not recorded).
@@ -243,3 +315,31 @@ Copy the template below for every distinct use. Group the entries by assignment.
 - **Verification:** Read handbook requirements, proposal, model/training code and run records. Recomputed the five main models’ means/sample standard deviations from 15 individual saved metric records; checked fixed split counts, disjoint identifiers and selected-manifest SHA-256. Compiled LaTeX and inspected rendered pages. Additional checkpoint downloads, new training and fresh checkpoint-based reproduction were not performed or claimed.
 - **Sources:** Course handbook; official ABO documentation; original ResNet, DistilBERT and GMU papers; repository source, manifests, configurations, histories, metrics, predictions and A2 formatting sources.
 - **Member responsible for final verification:** Nguyễn Nhật Nam (2352778); confirmed the report review was satisfactory and requested final formatting on 2 December 2026. The recorded instructor dataset decision remains separate.
+
+**A3 report support, slides notes and GitHub Pages (M3)**
+
+- **Tool:** Claude (Claude Code, model Opus 5.5)
+- **Used by:** Hồ Hồng Phúc Nguyên (2352824)
+- **Time / stage:** 1–2 Dec 2026; M3 Final package
+- **Purpose:** result analysis, figure generation, report writing, slide speaking notes, website update
+- **Affected assignment section(s) and files:** `scripts/a3_report_analysis.py`, `scripts/a3_report_compute.py`,
+  `scripts/a3_report_batch.py` (new); `results/a3/report/` (tables, paired statistics, parameter counts and peak GPU
+  memory) and `results/a3/figures/` (curves, per-class F1, confusion matrix, example panels, example batch);
+  `docs/assignments/assignment-3.html`, `docs/index.html`, `docs/assets/a3/`, `README.md` (checkpoint links, roles and
+  deliverable links), `reports/a3/README.md`. Claude also wrote an earlier LaTeX report draft; it was **not submitted**
+  (the submitted report is the one in the previous entry) and is not kept in the repository.
+- **Representative prompts (paraphrased from the member's messages):** "Write the A3 report; every number must come from
+  a file in the repo, mark missing values as TODO"; "Check the report against what the handbook requires"; "Split the
+  slides among the three members and write the speaking script for my part"; "Update the Assignment 3 GitHub Pages page,
+  do not commit".
+- **How the output was edited and verified:**
+  - `scripts/a3_report_analysis.py` recomputes accuracy and macro-F1 from the saved predictions of all 15 final runs and
+    asserts that they equal the saved metric files; parameter counts were checked against the saved run configurations.
+  - Every number on the Assignment 3 page was copied from these outputs and cross-checked against the submitted report
+    (`reports/a3/NNs_A3_Report.pdf`); all page links and image paths were checked to exist on `main`, and the live page
+    was checked after deployment.
+  - Unsupported statements found in the drafts (an invented example title, wrong batch and class counts, a "late fusion"
+    label for what is feature-level fusion) were corrected before use.
+- **Sources used for verification:** course handbook (§§2.1–2.3, 3, 4, 5, 29–31); saved configurations, histories,
+  predictions and metric files; the submitted report.
+- **Member responsible for final verification:** Hồ Hồng Phúc Nguyên (2352824)
