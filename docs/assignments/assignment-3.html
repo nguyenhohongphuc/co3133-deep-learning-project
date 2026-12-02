@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assignment 3 &ndash; Multimodal Deep Learning</title>
-<meta name="description" content="CO3133 Assignment 3: multimodal deep learning - representation, fusion, and evaluation.">
+<meta name="description" content="CO3133 Assignment 3: multimodal deep learning - representation, fusion, and evaluation on Amazon Berkeley Objects images and titles.">
 <link rel="icon" type="image/png" href="../assets/img/bk-logo.png">
 <link rel="stylesheet" href="../assets/css/style.css">
 </head>
@@ -26,172 +26,343 @@
 
 <div class="hero">
   <div class="wrap">
-    <p class="eyebrow">Assignment 3 &middot; 30% of the course project &middot; <span class="badge wip">M2 draft</span></p>
+    <p class="eyebrow">Assignment 3 &middot; 30% of the course project &middot; <span class="badge done">M3 Final</span></p>
     <h1>Multimodal Deep Learning</h1>
-    <p class="lede">Amazon Berkeley Objects catalog classification from product images and titles.</p>
+    <p class="lede">We classify Amazon Berkeley Objects (ABO) catalog listings into 12 native product types from the main
+      product image and the English title, and compare image-only, title-only and image+title fusion models.</p>
   </div>
 </div>
 
 <main class="wrap">
 
+  <div class="note"><strong>Final status (M3, 02 Dec 2026).</strong> This page is the A3 final package: unimodal baselines,
+    simple fusion, an improved (gated) fusion model, a controlled ablation, error analysis, report, slides, video and
+    checkpoint instructions. Every model was trained with seeds 42, 43 and 44. Checkpoints were selected on the
+    <strong>validation</strong> set; the test set was evaluated by separate scripts after selection.</div>
 
   <!-- ============ AT A GLANCE ============ -->
   <section id="overview">
-    <h2>Assignment and milestones</h2>
-    <div class="grid-2"><div class="card"><dl class="kv">
-      <dt>Group</dt><dd>NNs</dd><dt>Instructor</dt><dd>Lê Thành Sách</dd>
-      <dt>Members</dt><dd>Nguyễn Nhật Nam (2352778), Hồ Hồng Phúc Nguyên (2352824), Phan Quốc Đại Sơn (2353053)</dd>
-      <dt>Task</dt><dd>Single-label catalog product-type classification</dd>
-      <dt>Modalities</dt><dd>A = main product image, B = native English-locale title</dd>
-    </dl></div><div class="card"><dl class="kv">
-      <dt>M1 Proposal</dt><dd>18 Nov 2026 · 15% of A3 · Prepared, decision pending</dd>
-      <dt>M2 Draft</dt><dd>25 Nov 2026 · 25% of A3 · Submitted: unimodal A, unimodal B and simple fusion with <a href="#results">quantitative results</a></dd>
-      <dt>M3 Final</dt><dd>02 Dec 2026 · 60% of A3 · Planned</dd>
-    </dl></div></div>
+    <h2>At a glance</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-top:0">Assignment</h3>
+        <dl class="kv">
+          <dt>Title</dt><dd>Multimodal Deep Learning: Representation, Fusion, and Evaluation</dd>
+          <dt>Instructor</dt><dd>L&ecirc; Th&agrave;nh S&aacute;ch</dd>
+          <dt>Group</dt><dd>NNs</dd>
+          <dt>Members</dt><dd>Nguy&#7877;n Nh&#7853;t Nam (2352778), H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n (2352824), Phan Qu&#7889;c &#272;&#7841;i S&#417;n (2353053)</dd>
+          <dt>Task</dt><dd>Single-label product-type classification (12 classes)</dd>
+          <dt>Modalities</dt><dd>A = main product image, B = English-locale title</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Milestones</h3>
+        <dl class="kv">
+          <dt>M1 Proposal</dt><dd>18 Nov 2026 &middot; 15% of A3 &middot; <span class="badge wip">Submitted; decision not yet recorded</span></dd>
+          <dt>M2 Draft</dt><dd>25 Nov 2026 &middot; 25% of A3 &middot; <span class="badge done">Submitted</span></dd>
+          <dt>M3 Final</dt><dd>02 Dec 2026 &middot; 60% of A3 &middot; <span class="badge done">This page</span></dd>
+        </dl>
+      </div>
+    </div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Headline (test, mean &plusmn; sample sd over 3 seeds)</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Best model: simple fusion (concatenation) macro-F1</td><td><strong>0.9493 &plusmn; 0.0047</strong></td></tr>
+        <tr><td>Paired gain over the best single modality (title)</td><td>+0.91 &plusmn; 0.87 macro-F1 points, positive at all 3 seeds (+1.90 / +0.25 / +0.59)</td></tr>
+        <tr><td>Learned gate vs. fixed 0.5 blend (ablation)</td><td>&minus;0.23 &plusmn; 0.12 points, lower at all 3 seeds: no gain from learning the gate</td></tr>
+        <tr><td>Cost of fusion vs. title-only</td><td>1.37&times; parameters, 3.8&times; training time, 7.6&times; end-to-end inference time per item</td></tr>
+      </tbody>
+    </table></div>
   </section>
 
   <!-- ============ LINKS ============ -->
   <section id="links">
-    <h2>M1 package</h2>
-    <ul>
-      <li><a href="../assets/a3/a3_proposal.pdf">Dataset Proposal PDF</a></li>
-      <li><a href="../assets/a3/a3_eda_summary.json">Machine-readable EDA and manifest hashes</a></li>
-      <li><a href="../assets/a3/a3_pair_review.csv">Recorded review of 36 image/title pairs</a></li>
-      <li><a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project">Source repository</a> · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/scripts">A3 data scripts</a> (<code>scripts/a3_*.py</code>) · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a3/a3_proposal.md">proposal source</a> · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a3/a3_approval.md">approval record</a></li>
-    </ul>
-    <h3>M2 package</h3>
-    <ul>
-      <li>Image-only A: <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/src/a3_image_only">code</a> · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/results/a3_image_only/resnet50">results</a></li>
-      <li>Title-only B: <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/src/a3/models/text_only.py">encoder</a> · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/scripts/a3_train_text.py">training script</a> · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/results/a3/text_only_seed42">results</a> · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/results/a3/tables/a3_token_lengths.csv">token-length check</a></li>
-      <li>Simple fusion: <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/src/a3/models/fusion.py">model</a> · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/scripts/a3_train_fusion.py">training script</a> · <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/outputs/a3_fusion/concat_seed42">results</a></li>
-      <li>Shared data loader: <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/src/a3/data.py"><code>src/a3/data.py</code></a></li>
-    </ul>
-    <p>Final-report, slide, presentation and checkpoint deliverables are scheduled for M3.</p>
+    <h2>Links</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Item</th><th>Link</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Dataset proposal and approval record</td><td><a href="../assets/a3/a3_proposal.pdf">Proposal PDF</a> &middot; <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a3/a3_proposal.md">proposal source</a> &middot; <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a3/a3_approval.md">approval record</a></td><td><span class="badge wip">Decision not yet recorded</span></td></tr>
+          <tr><td>EDA</td><td><a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/notebooks/a3_eda.ipynb">notebooks/a3_eda.ipynb</a> &middot; <a href="../assets/a3/a3_eda_summary.json">EDA summary and manifest hashes</a> &middot; <a href="../assets/a3/a3_pair_review.csv">36-pair visual review</a></td><td><span class="badge done">Done</span></td></tr>
+          <tr><td>Source code</td><td><a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project">Repository</a> &middot; <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/src/a3">src/a3/</a> &middot; <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/scripts">scripts/</a> (a3_*) &middot; <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/configs">configs/</a> (a3_*)</td><td><span class="badge done">Done</span></td></tr>
+          <tr><td>Results summary</td><td><a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/results/a3/FINAL_SUMMARY.md">results/a3/FINAL_SUMMARY.md</a> &middot; <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/tree/main/results/a3/report">results/a3/report/</a></td><td><span class="badge done">Done</span></td></tr>
+          <tr><td>Checkpoints (or reconstruction instructions)</td><td><a href="https://drive.google.com/drive/folders/16KcjbOZnC0CrQDK0O2rGU2lZZsJmH2cx?usp=sharing">Google Drive &mdash; 15 checkpoints (5 models &times; 3 seeds)</a> &middot; <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project#a3-reproduction-guide">README &mdash; A3 reproduction guide</a></td><td><span class="badge done">Available</span></td></tr>
+          <tr><td>Report (PDF)</td><td><a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a3/NNs_A3_Report.pdf">NNs_A3_Report.pdf</a></td><td><span class="badge done">Done</span></td></tr>
+          <tr><td>Slides (PDF)</td><td><a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project/blob/main/reports/a3/NNs_A3_Slides.pdf">NNs_A3_Slides.pdf</a></td><td><span class="badge done">Done</span></td></tr>
+          <tr><td>YouTube presentation</td><td><a href="https://youtu.be/8RsSaYniSqo">CO3133-Semester-261 &ndash; Group NNs &ndash; Assignment 3</a></td><td><span class="badge done">Published</span></td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <!-- ============ PROPOSAL ============ -->
   <section id="proposal">
     <h2>Dataset proposal and approval</h2>
-    <p><strong>Awaiting instructor approval.</strong> Prepared 18 November 2026. Submission timestamp and the instructor's decision will be recorded in <code>reports/a3/a3_approval.md</code>.</p>
+    <p>Approval status: <span class="badge wip">Prepared and submitted 18 Nov 2026 &mdash; instructor decision not yet recorded</span>.
+      The decision will be recorded in <code>reports/a3/a3_approval.md</code>.</p>
     <div class="table-scroll"><table><thead><tr><th>Proposal field</th><th>Content</th></tr></thead><tbody>
       <tr><td>Dataset and license</td><td>Amazon Berkeley Objects, official metadata/image index snapshot downloaded 18 Nov 2026, CC BY 4.0, credited to Amazon.com.</td></tr>
       <tr><td>Task and target</td><td>Predict one of 12 native catalog product-type tags from a paired main image and title.</td></tr>
       <tr><td>Sample counts</td><td>147,702 raw records, 19,230 cleaned pairs in the chosen class scope, 10,627 experiment pairs, 8,739 distinct selected image IDs.</td></tr>
-      <tr><td>Quality analysis</td><td>Source correspondence checked for all 10,627 pairs. All 13,320 downloaded main images decoded. A 36-pair visual review documents broad and overlapping native labels.</td></tr>
       <tr><td>Split unit</td><td>Connected item/image/title/model/perceptual-duplicate groups. Seed 42. Train 8,501, validation 1,063, test 1,063.</td></tr>
-      <tr><td>Metrics and models</td><td>Macro-F1 and accuracy. Image-only ResNet-18, title-only DistilBERT, concatenation fusion, learned-gate fusion.</td></tr>
-      <tr><td>Subset and resources</td><td>Cap 1,250 pairs per class. Planned 16 GB CUDA GPU. Budget 32 GPU hours using explicit throughput assumptions, to be replaced by an approved-run pilot.</td></tr>
+      <tr><td>Metrics and models</td><td>Macro-F1 (primary) and accuracy. Image-only, title-only, concatenation fusion, learned-gate fusion.</td></tr>
+      <tr><td>Subset and resources</td><td>Cap 1,250 pairs per class. Planned 16 GB CUDA GPU and a 32 GPU-hour budget.</td></tr>
+    </tbody></table></div>
+    <h3>What changed from the proposal</h3>
+    <div class="table-scroll"><table><thead><tr><th>Proposal</th><th>What was run</th></tr></thead><tbody>
+      <tr><td>ResNet-18 image encoder</td><td>ResNet-50 (ImageNet weights, 2048-d)</td></tr>
+      <tr><td>Maximum 20 epochs</td><td>Maximum 15 epochs, early-stopping patience 4</td></tr>
+      <tr><td>Colour jitter augmentation</td><td>Horizontal flip and small affine transform</td></tr>
+      <tr><td>Fixed title length 96</td><td>Dynamic padding per batch (truncation at 96 never applies; longest title 72 tokens)</td></tr>
+      <tr><td>Gate from the two projections only</td><td>Gate also sees detached auxiliary-head confidences; auxiliary cross-entropy with &lambda; = 0.3</td></tr>
+      <tr><td>Masking ablation on the improved model</td><td>Masking ablation on the simple-fusion model</td></tr>
+      <tr><td>&ge; 16 GB GPU, Python 3.12</td><td>RTX 4060 Laptop GPU (8 GB), Python 3.10</td></tr>
     </tbody></table></div>
   </section>
 
   <!-- ============ PROBLEM ============ -->
   <section id="problem">
     <h2>Problem statement</h2>
-    <p>Product titles can be short or noisy, while photographs can contain similar products or several objects. The prediction unit is a native product item ID, with one main photograph, one title and one catalog product-type tag.</p>
-    <p>The research question is whether image information adds value beyond a title-only model, and whether learned gating improves fusion when modalities supply unequal or conflicting evidence.</p>
+    <p>Product titles can be short or noisy, while photographs can show similar-looking products or several objects. The
+      prediction unit is a native product item with one main photograph, one title and one catalog product-type tag. The two
+      modalities describe the same entity and are paired through each item's original main-image ID.</p>
+    <p><strong>Research questions.</strong> (RQ1) Does adding the image improve over a title-only model? (RQ2) Does a learned
+      gate improve fusion when the two modalities give unequal or conflicting evidence?</p>
   </section>
 
   <!-- ============ DATA ============ -->
   <section id="data">
     <h2>Dataset and multimodal EDA</h2>
-    <p><a href="https://amazon-berkeley-objects.s3.us-east-1.amazonaws.com/index.html">Official ABO source</a>. Data and images are credited to Amazon.com under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. File hashes pin the local snapshot. Modalities are paired through each source item's original main-image ID.</p>
-    <p>The selected experiment contains 10,627 complete image/title pairs. Title length has median 12 words, 95th percentile 19, and range 2–45. Image short side has median 197 pixels and range 40–256. Width/height ratio ranges from 0.156 to 4.741.</p>
+    <p><a href="https://amazon-berkeley-objects.s3.us-east-1.amazonaws.com/index.html">Official ABO source</a>. Data and images are credited to Amazon.com under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. File hashes pin the local snapshot.</p>
+    <p>The selected experiment contains 10,627 complete image/title pairs. Title length has median 12 words, 95th percentile 19, and range 2&ndash;45. Image short side has median 197 pixels and range 40&ndash;256. Width/height ratio ranges from 0.156 to 4.741.</p>
     <div class="table-scroll"><table><thead><tr><th>Population</th><th>Records/pairs</th><th>Missing any title</th><th>Missing main-image ID/file</th><th>No English title</th></tr></thead><tbody>
       <tr><td>All raw records</td><td>147,702</td><td>0</td><td>575 (0.3893%)</td><td>24,968 (16.9043%)</td></tr>
       <tr><td>Raw selected classes</td><td>27,316</td><td>0</td><td>23 (0.0842%)</td><td>6,924 (25.3478%)</td></tr>
       <tr><td>Selected experiment</td><td>10,627</td><td>0</td><td>0</td><td>0</td></tr>
     </tbody></table></div>
-    <p>English-title absence is a language-eligibility condition. Raw missingness uses independent counts, while cleaning exclusions follow sequential filters.</p>
+    <p>No pair in the experiment lacks a modality. English-title absence is a language-eligibility condition. Raw missingness uses independent counts, while cleaning exclusions follow sequential filters.</p>
     <figure><img src="../assets/a3/a3_class_distribution.png" alt="Selected class counts across train, validation and test" style="max-width:100%;height:auto"><figcaption>Fixed grouped split and class counts.</figcaption></figure>
     <div class="table-scroll"><table><thead><tr><th>Native product type</th><th>Selected pairs</th></tr></thead><tbody><tr><td>BOOT</td><td>909</td></tr><tr><td>CHAIR</td><td>1,250</td></tr><tr><td>FINEEARRING</td><td>724</td></tr><tr><td>FINENECKLACEBRACELETANKLET</td><td>939</td></tr><tr><td>FINERING</td><td>898</td></tr><tr><td>HANDBAG</td><td>681</td></tr><tr><td>RUG</td><td>817</td></tr><tr><td>SANDAL</td><td>850</td></tr><tr><td>SHOES</td><td>1,250</td></tr><tr><td>SOFA</td><td>969</td></tr><tr><td>TABLE</td><td>742</td></tr><tr><td>WALL_ART</td><td>598</td></tr></tbody></table></div>
     <figure><img src="../assets/a3/a3_text_length_distribution.png" alt="Word and character length distributions by split" style="max-width:100%;height:auto"><figcaption>Title lengths before WordPiece tokenization.</figcaption></figure>
     <figure><img src="../assets/a3/a3_image_geometry.png" alt="Image short-side and aspect-ratio distributions" style="max-width:100%;height:auto"></figure>
     <h3>Pair quality and native labels</h3>
-    <p>All 10,627 selected source mappings matched. A fixed-seed visual review covered two random pairs per class and 12 additional label-flag candidates. All 36 depicted compatible product families, with nine native SHOES labels on sandals and one SOFA label on a fabric swatch. Fine attributes were not exhaustively verified. This mixed sample provides qualitative observations.</p>
-    <p>Across the selected subset, title checks flag 45 SHOES titles mentioning boots, 97 mentioning sandals and 76 CHAIR/SOFA titles mentioning accessory terms. These 218 candidates can include full furniture products with cushions. Native labels are retained for the proposed catalog-tag task.</p>
+    <p>All 10,627 selected source mappings matched. A fixed-seed visual review covered two random pairs per class and 12 additional label-flag candidates. All 36 depicted compatible product families, with nine native SHOES labels on sandals and one SOFA label on a fabric swatch.</p>
+    <p>Across the selected subset, title checks flag 45 SHOES titles mentioning boots, 97 mentioning sandals and 76 CHAIR/SOFA titles mentioning accessory terms. These 218 candidates are kept with their native labels and are used later as a diagnostic group in the error analysis.</p>
     <figure><img src="../assets/a3/a3_proposal_pair_examples.jpg" alt="Examples of source taxonomy overlap and a complete chair triggering an accessory-word check" style="max-width:100%;height:auto"></figure>
     <h3>Cleaning and split validity</h3>
-    <p>Cleaning removes exact image/title/label duplicates and identical images with conflicting labels. Native source locations and exclusion reasons are saved. Shared item/image identity, pixels, normalized titles, brand/model identifiers and pHash distance at most four form connected groups before subset selection.</p>
-    <p>The split contains 5,286 selected groups, with zero cross-split overlap in checked IDs, pixels and normalized titles. The largest group has 1,211 pairs (11.40%), reflecting conservative footwear grouping. Every model uses the same train/validation/test manifests.</p>
+    <p>Cleaning removes exact image/title/label duplicates and identical images with conflicting labels. Shared item/image identity, identical decoded pixels (SHA-256), normalized titles, brand/model identifiers (&ge; 5 characters) and pHash distance at most 4 bits link items into connected groups (union-find) before the split.</p>
+    <p>The split contains 5,286 groups (train 4,181, validation 550, test 555), with zero cross-split overlap in checked IDs, pixels and normalized titles. All models use the same manifests. A later check found 116 test images within 6 pHash bits of a training image (outside the 4-bit rule); removing them changes mean macro-F1 by at most 0.18 points and does not change the ranking.</p>
   </section>
 
   <!-- ============ METHOD ============ -->
   <section id="methodology">
-    <h2>Planned methodology</h2>
-    <pre><code>native paired records → cleaning and grouped split → per-modality preprocessing
-→ ResNet-18 image encoder and DistilBERT title encoder → classifier or fusion
-→ cross-entropy loss → optimization → validation-selected checkpoint → evaluation</code></pre>
-    <div class="table-scroll"><table><thead><tr><th>Required model</th><th>Planned architecture</th><th>Status</th></tr></thead><tbody>
-      <tr><td>Image-only A</td><td>ImageNet-pretrained ResNet-18, pooled 512-vector, 12-class head.</td><td>M2 draft run with ResNet-50 (2048-vector)</td></tr>
-      <tr><td>Title-only B</td><td>Pretrained distilbert-base-uncased, masked mean-pooled 768-vector, 12-class head.</td><td>M2 draft run</td></tr>
-      <tr><td>Simple fusion</td><td>Concatenate image/title vectors, then a 256-unit MLP and class head.</td><td>M2 draft run (ResNet-50 + DistilBERT, 2816→256→12)</td></tr>
-      <tr><td>Improved fusion</td><td>Project both vectors to 256 units, learn a sigmoid gate, blend and classify.</td><td>Planned for M3</td></tr>
+    <h2>Methodology</h2>
+    <pre><code>ABO records → cleaning and grouped split → image: pad to 224×224, ImageNet normalization
+                                          title: DistilBERT WordPiece, dynamic padding + mask
+→ ResNet-50 (2048-d) and/or DistilBERT masked mean pooling (768-d)
+→ linear head (unimodal) or fusion head → cross-entropy → AdamW
+→ checkpoint with best validation macro-F1 → separate test evaluation → analysis</code></pre>
+    <figure><img src="../assets/a3/a3_example_batch.png" alt="First pairs of the first fusion training batch with label and title" style="max-width:100%;height:auto"><figcaption>First training batch of the fusion loader (seed 42). Tensors: images [32, 3, 224, 224], input_ids and attention_mask [32, 38], labels [32].</figcaption></figure>
+    <div class="table-scroll"><table><thead><tr><th>Model</th><th>Architecture</th><th>Parameters (total / trainable after unfreezing)</th></tr></thead><tbody>
+      <tr><td>Image-only A</td><td>ResNet-50 (ImageNet IMAGENET1K_V2), pooled 2048-d vector, linear 12-class head</td><td>23.53 M / 14.99 M</td></tr>
+      <tr><td>Title-only B</td><td>distilbert-base-uncased, masked mean pooling (768-d), linear 12-class head</td><td>66.37 M / 14.18 M</td></tr>
+      <tr><td>Simple fusion</td><td>Feature-level (intermediate) fusion: concatenate 2048 + 768 = 2816-d &rarr; Linear 256 &rarr; GELU &rarr; Dropout 0.2 &rarr; 12</td><td>90.60 M / 29.86 M</td></tr>
+      <tr><td>Improved fusion (gated)</td><td>Project both vectors to 256-d; a vector gate MLP (514 &rarr; 64 &rarr; 256) sees both projections and the detached confidences of two auxiliary heads; blend <em>g</em>&middot;image + (1&minus;<em>g</em>)&middot;title; auxiliary cross-entropy weight &lambda; = 0.3</td><td>90.68 M / 29.95 M</td></tr>
+      <tr><td>Ablation control (fixed gate)</td><td>Same as gated, but <em>g</em> = 0.5 for every item and dimension</td><td>90.63 M / 29.90 M</td></tr>
     </tbody></table></div>
-    <p>Images preserve aspect ratio and use white padding to 224×224 with ImageNet normalization. Titles retain natural product names and use WordPiece IDs plus an attention mask with planned length 96. The truncation rate will be measured with the tokenizer.</p>
-    <p>Each model minimizes cross-entropy for its own output. The controlled gate ablation uses a fixed 0.5 blend with the same projections and training policy. Additional inference ablations mask either representation in the improved model.</p>
+    <p>Gate type (scalar vs. vector) and &lambda; were chosen on validation at seed 42 before the test runs.</p>
   </section>
 
   <!-- ============ SETUP ============ -->
   <section id="setup">
-    <h2>Planned experimental setup</h2>
-    <p>Batch size 32, maximum 20 epochs, two frozen-encoder warm-up epochs followed by fine-tuning of the final ResNet stage and final two DistilBERT layers. AdamW uses head LR 0.001, encoder LR 0.00002, weight decay 0.01, cosine scheduling, fusion dropout 0.2 and gradient clipping 1.0.</p>
-    <p>Best validation macro-F1 selects checkpoints, with early-stopping patience four. Seeds 42, 43 and 44 use the same fixed dataset split. Accuracy, macro-F1, per-class results, parameters and runtime will be reported.</p>
-    <p>The resource plan assumes one CUDA GPU with at least 16 GB memory. The 32-hour budget uses assumed throughputs of 35 image-only, 60 title-only and 25 fusion training pairs/second. These are planning assumptions to be replaced by pilot measurements after approval.</p>
+    <h2>Experimental setup</h2>
+    <ul>
+      <li><strong>Shared recipe for all models:</strong> two head-only epochs, then ResNet-50 <code>layer4</code> and the last two DistilBERT blocks are unfrozen. AdamW, learning rate 1e-3 for heads and 2e-5 for encoders, weight decay 0.01, cosine schedule stepped per batch (no warm-up), gradient clipping 1.0, batch size 32, at most 15 epochs, early-stopping patience 4.</li>
+      <li><strong>Seeds:</strong> 42, 43 and 44 on the same fixed split. Results are reported as mean &plusmn; sample standard deviation and as paired per-seed differences.</li>
+      <li><strong>Selection and decision rule:</strong> the checkpoint with the best validation macro-F1 is kept. A model is called &ldquo;better&rdquo; only if its paired difference is positive at all three seeds (rule fixed before testing). No significance test was run.</li>
+      <li><strong>Hardware and software:</strong> NVIDIA GeForce RTX 4060 Laptop GPU (8 GB), Python 3.10.21, torch 2.14.1+cu126, torchvision 0.29.1+cu126, transformers 5.20.2. fp16 mixed precision for image-only and fusion, fp32 for title-only.</li>
+    </ul>
   </section>
 
   <!-- ============ RESULTS ============ -->
   <section id="results">
-    <h2>Milestone evidence and results</h2>
-    <p>M1 evidence consists of the completed source/quality audit, EDA plots, fixed manifests and proposal.</p>
-    <h3>M2 draft results (seed 42)</h3>
-    <p>All three models use the same fixed train/validation/test manifests (8,501 / 1,063 / 1,063 pairs). The checkpoint with the best validation macro-F1 is kept for each model.</p>
-    <div class="table-scroll"><table><thead><tr><th>Model</th><th>Encoder(s)</th><th>Best epoch</th><th>Val accuracy</th><th>Val macro-F1</th><th>Test accuracy</th><th>Test macro-F1</th><th>Parameters</th><th>Training time</th></tr></thead><tbody>
-      <tr><td>Image-only A</td><td>ResNet-50, ImageNet</td><td>11 / 15</td><td>0.9605</td><td>0.9652</td><td>0.8937</td><td>0.9061</td><td>23.5 M</td><td>749 s</td></tr>
-      <tr><td>Title-only B</td><td>DistilBERT, mean pooling</td><td>9 / 13</td><td>0.9652</td><td>0.9686</td><td>0.9247</td><td>0.9357</td><td>66.4 M</td><td>126 s</td></tr>
-      <tr><td>Simple fusion</td><td>ResNet-50 + DistilBERT, concatenation</td><td>8 / 12</td><td>0.9812</td><td><strong>0.9841</strong></td><td>0.9398</td><td><strong>0.9474</strong></td><td>90.6 M</td><td>1,047 s</td></tr>
-    </tbody></table></div>
-    <p>Simple fusion is the strongest model on both validation and test in this single-seed draft. It beats the better unimodal model (title-only) by 1.6 macro-F1 points on validation and 1.2 points on test.</p>
-    <p><strong>Draft limitations, to be resolved for M3:</strong></p>
-    <ul>
-      <li>Each model has one seed. Seeds 43 and 44 are still to run, so the gaps above have no variability estimate yet.</li>
-      <li>Training policies are not yet aligned. The image-only run fine-tunes all of ResNet-50 for 15 epochs at learning rate 1e-4, without frozen warm-up or early stopping. The title-only and fusion runs use the proposal policy: two frozen epochs, partial fine-tuning, and early stopping with patience 4. The proposal's ResNet-18 image encoder was replaced by ResNet-50 in this draft.</li>
-      <li>Runs used different hardware (CUDA laptop GPU and Apple MPS), so training times are not directly comparable.</li>
-      <li>All three models lose 3–6 points between validation and test. This gap will be examined in the M3 error analysis.</li>
-    </ul>
-    <p>Improved (gated) fusion, ablations and error analysis follow in M3.</p>
+    <h2>Results</h2>
+    <h3>Main test results</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Model</th><th>Test accuracy</th><th>Test macro-F1</th><th>Val macro-F1 (selected)</th></tr></thead>
+      <tbody>
+        <tr><td>Image-only (ResNet-50)</td><td>0.9091 &plusmn; 0.0020</td><td>0.9190 &plusmn; 0.0023</td><td>0.9468 &plusmn; 0.0027</td></tr>
+        <tr><td>Title-only (DistilBERT)</td><td>0.9301 &plusmn; 0.0052</td><td>0.9401 &plusmn; 0.0044</td><td>0.9691 &plusmn; 0.0004</td></tr>
+        <tr><td>Simple fusion (concatenation)</td><td><strong>0.9417 &plusmn; 0.0057</strong></td><td><strong>0.9493 &plusmn; 0.0047</strong></td><td>0.9806 &plusmn; 0.0022</td></tr>
+        <tr><td>Fixed gate (g = 0.5, &lambda; = 0.3)</td><td>0.9401 &plusmn; 0.0038</td><td>0.9484 &plusmn; 0.0036</td><td>0.9830 &plusmn; 0.0012</td></tr>
+        <tr><td>Gated (vector, &lambda; = 0.3)</td><td>0.9379 &plusmn; 0.0028</td><td>0.9461 &plusmn; 0.0026</td><td>0.9796 &plusmn; 0.0013</td></tr>
+      </tbody>
+    </table></div>
+    <p>Mean &plusmn; sample sd over seeds 42&ndash;44, 1,063 test pairs per seed. Scores were recomputed from the saved prediction files and match the saved metrics for all 15 runs.</p>
+
+    <h3>Paired per-seed differences (test macro-F1 points)</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>A &minus; B</th><th>Seed 42</th><th>Seed 43</th><th>Seed 44</th><th>Mean &plusmn; sd</th><th>A better at all seeds?</th></tr></thead>
+      <tbody>
+        <tr><td>Simple fusion &minus; Title-only</td><td>+1.90</td><td>+0.25</td><td>+0.59</td><td>+0.91 &plusmn; 0.87</td><td>yes</td></tr>
+        <tr><td>Simple fusion &minus; Image-only</td><td>+3.39</td><td>+3.04</td><td>+2.65</td><td>+3.02 &plusmn; 0.37</td><td>yes</td></tr>
+        <tr><td>Title-only &minus; Image-only</td><td>+1.49</td><td>+2.79</td><td>+2.06</td><td>+2.11 &plusmn; 0.65</td><td>yes</td></tr>
+        <tr><td>Fixed gate &minus; Simple fusion</td><td>&minus;1.02</td><td>+0.22</td><td>+0.54</td><td>&minus;0.09 &plusmn; 0.82</td><td>no (sign changes)</td></tr>
+        <tr><td>Gated &minus; Fixed gate</td><td>&minus;0.09</td><td>&minus;0.31</td><td>&minus;0.29</td><td>&minus;0.23 &plusmn; 0.12</td><td>no (B better at all)</td></tr>
+        <tr><td>Gated &minus; Simple fusion</td><td>&minus;1.10</td><td>&minus;0.09</td><td>+0.25</td><td>&minus;0.31 &plusmn; 0.70</td><td>no (sign changes)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Compute cost</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Model</th><th>Params total (M)</th><th>Trainable (M)</th><th>Peak GPU mem. train step (GiB)</th><th>Train time (min)</th><th>Forward (ms/item)</th><th>End-to-end (ms/item)</th></tr></thead>
+      <tbody>
+        <tr><td>Image-only</td><td>23.53</td><td>14.99</td><td>0.39</td><td>7.40 &plusmn; 0.04</td><td>0.883</td><td>2.67</td></tr>
+        <tr><td>Title-only (fp32)</td><td>66.37</td><td>14.18</td><td>0.66</td><td>2.30 &plusmn; 0.42</td><td>0.472</td><td>0.48</td></tr>
+        <tr><td>Simple fusion</td><td>90.60</td><td>29.86</td><td>0.89</td><td>8.73 &plusmn; 0.57</td><td>1.306</td><td>3.66</td></tr>
+        <tr><td>Fixed gate</td><td>90.63</td><td>29.90</td><td>0.91</td><td>10.98 &plusmn; 2.13</td><td>not measured</td><td>not measured</td></tr>
+        <tr><td>Gated (vector)</td><td>90.68</td><td>29.95</td><td>0.86</td><td>8.66 &plusmn; 0.04</td><td>1.370</td><td>3.64</td></tr>
+      </tbody>
+    </table></div>
+    <p>Training time: mean over three seeds. Inference: seed-42 checkpoints, batch 32, zero loader workers. End-to-end time for image and fusion models is dominated by CPU image decoding.</p>
+
+    <h3>Training behaviour</h3>
+    <figure><img src="../assets/a3/a3_training_curves.png" alt="Training loss, validation loss and validation macro-F1 per epoch for all models and seeds" style="max-width:100%;height:auto"><figcaption>Training curves for seeds 42 (solid), 43 (dashed) and 44 (dotted). The dotted vertical line marks the end of the two head-only epochs.</figcaption></figure>
+    <p>Validation loss reaches its minimum soon after unfreezing (epochs 3&ndash;9) and then rises, while validation macro-F1 stays flat or keeps increasing slowly: the models become more confident on the items they get wrong. Selection by macro-F1 therefore picks later epochs than selection by loss would. All models lose about 3 macro-F1 points between validation and test.</p>
+
+    <h3>Per-class results</h3>
+    <figure><img src="../assets/a3/a3_per_class_f1.png" alt="Per-class test F1 for each model" style="max-width:100%;height:auto"><figcaption>Per-class test F1, mean over three seeds.</figcaption></figure>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Class (test F1, mean of 3 seeds)</th><th>Image-only</th><th>Title-only</th><th>Simple fusion</th></tr></thead>
+      <tbody>
+        <tr><td>BOOT</td><td>0.918</td><td>0.863</td><td><strong>0.918</strong></td></tr>
+        <tr><td>SANDAL</td><td>0.696</td><td><strong>0.870</strong></td><td>0.857</td></tr>
+        <tr><td>SHOES</td><td>0.704</td><td>0.802</td><td><strong>0.830</strong></td></tr>
+        <tr><td>CHAIR</td><td>0.920</td><td>0.912</td><td><strong>0.937</strong></td></tr>
+        <tr><td>SOFA</td><td>0.904</td><td>0.896</td><td><strong>0.919</strong></td></tr>
+      </tbody>
+    </table></div>
+    <p>The other seven classes (jewellery, handbag, rug, table, wall art) are above 0.968 F1 for every model, so the differences between models are concentrated in footwear and seating.</p>
   </section>
 
   <!-- ============ DISCUSSION ============ -->
   <section id="discussion">
-    <h2>Discussion plan</h2>
-    <p>Comparisons will report effect sizes and seed variability under the fixed protocol. Supporting cases, conflicting evidence and fusion failures will connect numerical results to the data and architecture.</p>
+    <h2>Comparison and discussion</h2>
+    <ul>
+      <li><strong>Title vs. image.</strong> The title is the stronger single modality (+2.11 &plusmn; 0.65 points over image-only, at every seed). Most titles name the product type directly; the image model mainly struggles to separate SANDAL and SHOES.</li>
+      <li><strong>Fusion vs. title-only (RQ1).</strong> Fusion is better at all three seeds, but the gain is uneven (+0.25 to +1.90) and of the same size as the seed-to-seed range of title-only (0.87 points). The direction is consistent; the size is uncertain. Title-only also differs from fusion in precision, head depth and shuffling, so the gain cannot be credited to the image alone.</li>
+      <li><strong>Gated vs. simple fusion (RQ2).</strong> The learned gate does not help. Its image weight <em>g</em> averages 0.687 &plusmn; 0.052 on the seed-42 test set, every test item has <em>g</em> &gt; 0.5, and the mean is almost the same for correct (0.687) and incorrect (0.678) predictions and for items where the modalities agree (0.687) or disagree (0.682). The gate behaves like a near-constant weight rather than switching modality per item.</li>
+      <li><strong>Accuracy vs. compute.</strong> About one macro-F1 point costs 1.37&times; the parameters, 3.8&times; the training time and 7.6&times; the end-to-end latency of title-only, but all costs stay small (under 4 ms per item and under 1 GiB of GPU memory per training step).</li>
+    </ul>
+
+    <h3>When the modalities support or conflict with each other</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Count (test, 1,063 items)</th><th>Seed 42</th><th>Seed 43</th><th>Seed 44</th></tr></thead>
+      <tbody>
+        <tr><td>Image and title predictions differ</td><td>100</td><td>89</td><td>93</td></tr>
+        <tr><td>&nbsp;&nbsp;fusion correct on these items</td><td>88</td><td>61</td><td>70</td></tr>
+        <tr><td>Only the image model right &rarr; fusion right</td><td>35 / 42</td><td>17 / 29</td><td>22 / 35</td></tr>
+        <tr><td>Only the title model right &rarr; fusion right</td><td>52 / 57</td><td>44 / 59</td><td>48 / 57</td></tr>
+        <tr><td>All three models wrong</td><td>33</td><td>33</td><td>35</td></tr>
+        <tr><td>Fusion vs. title-only: fixed / broken</td><td>40 / 15</td><td>24 / 20</td><td>26 / 18</td></tr>
+        <tr><td>Oracle (either single model right)</td><td>1,025</td><td>1,023</td><td>1,024</td></tr>
+      </tbody>
+    </table></div>
+    <p>Fusion follows the title more reliably than the image. Its net gain over title-only is +25, +4 and +8 items, which explains the uneven paired gain. An oracle that is right whenever either single model is right would reach 96.4% accuracy at seed 42, against 94.8% for fusion: fusion recovers part, not all, of the complementary information.</p>
+    <figure><img src="../assets/a3/a3_examples_disagreement.png" alt="Four test items where the image and title models disagree" style="max-width:100%;height:auto"><figcaption>One example per direction (simple fusion, seed 42). B07Z9LTGWR: the title (&ldquo;Wedge Sandal&rdquo;) corrects a wrong image prediction. B07HGJYGMT: the image corrects a title model that predicted SHOES for a school activity table. B0714MT92W: an ankle bootie labelled BOOT where fusion follows a confident wrong title prediction. B0047BHLDC: fusion breaks a correct title prediction for a station necklace.</figcaption></figure>
   </section>
 
   <!-- ============ ERROR ANALYSIS ============ -->
   <section id="error-analysis">
-    <h2>Error analysis and ablation plan</h2>
-    <p>The recorded data review identifies overlapping product tags, broad accessory tags, translated/romanized titles and repeated variants as categories to investigate. Learned versus fixed gating and modality-masking ablations will examine fusion contribution and dependence on each input.</p>
+    <h2>Error analysis</h2>
+    <p>Simple fusion at seed 42 makes 55 errors on 1,063 test items (5.2%), on 42 distinct images. Groups overlap; brackets are 95% Wilson intervals.</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Group</th><th>Errors / items</th><th>Example and likely cause</th><th>Proposed follow-up</th></tr></thead>
+      <tbody>
+        <tr><td>Footwear (BOOT, SANDAL, SHOES)</td><td>37 / 301 (12.3%) [9.1, 16.5]</td><td>B07L95D8VZ, SHOES&rarr;SANDAL: a wedge sandal under the broad SHOES tag</td><td>Audit a sample of validation SHOES labels</td></tr>
+        <tr><td>Seating (CHAIR, SOFA)</td><td>13 / 222 (5.9%) [3.5, 9.8]</td><td>B082PRBNTM, SOFA&rarr;CHAIR: a kids' recliner listed under SOFA</td><td>Count swatches, cushions and benches among errors</td></tr>
+        <tr><td>Fine jewellery (3 classes)</td><td>4 / 256 (1.6%) [0.6, 3.9]</td><td>B00EPBAKO6: titled &ldquo;Cuff Bracelet&rdquo; but labelled FINERING; the prediction matches the title</td><td>Audit labels before counting as model errors</td></tr>
+        <tr><td>EDA label-review flag</td><td>15 / 21 (71.4%) [50.0, 86.2]</td><td>B07L3M4GBN, SHOES&rarr;SANDAL: title &ldquo;Block Heel Sandal&rdquo;</td><td>Relabel or exclude the 218 flagged pairs in a sensitivity run</td></tr>
+        <tr><td>Image and title models disagree</td><td>12 / 100 (12.0%) [7.0, 19.8]</td><td>B0714MT92W, BOOT&rarr;SHOES: fusion follows a confident wrong title</td><td>Compare with choosing the more confident single model</td></tr>
+        <tr><td>Fusion confidence &ge; 0.9</td><td>44 / 1,025 (4.3%) [3.2, 5.7]</td><td>B07L95D8VZ (confidence 1.00)</td><td>Calibrate on validation (temperature scaling)</td></tr>
+        <tr><td>Fusion confidence &lt; 0.9</td><td>11 / 38 (28.9%) [17.0, 44.8]</td><td>B07R6BMNJM, BOOT&rarr;SHOES: &ldquo;Lace Up Leather Gumsole&rdquo;</td><td>Choose a review threshold on validation</td></tr>
+      </tbody>
+    </table></div>
+    <figure><img src="../assets/a3/a3_confusion_simple_seed42.png" alt="Confusion matrix of simple fusion on the test set, seed 42" style="max-width:100%;height:auto"><figcaption>Confusion matrix, simple fusion, seed 42, test.</figcaption></figure>
+    <p><strong>Two patterns.</strong> Errors are concentrated: footwear is 28% of test items but 37 of the 55 errors, and every footwear error stays inside the footwear family. Most errors are confident: 44 of the 55 have confidence &ge; 0.9. Over three seeds, the most frequent directed errors are SHOES&rarr;SANDAL (41), SHOES&rarr;BOOT (38) and CHAIR&rarr;SOFA (28).</p>
+    <p><strong>EDA hypotheses.</strong> H1 (footwear taxonomy overlap): supported, 63&ndash;67% of fusion errors at each seed are inside footwear. H2 (label words in titles drive the title model): supported, title-only accuracy is 97&ndash;99% when the title contains only its own class keyword and 14&ndash;21% when it contains only another class's keyword. H3 (label-review flags): supported with a caveat, fusion misclassifies the same 15 of 21 flagged items at every seed; this shows the items disagree with the label, not which side is wrong. H4 (near-duplicates inflate image scores): unresolved.</p>
+    <figure><img src="../assets/a3/a3_examples_failures.png" alt="Persistent failure cases" style="max-width:100%;height:auto"><figcaption>Failure cases. In B07L95D8VZ and B07L3M4GBN both the photograph and the title show a sandal but the catalog label is SHOES; all three models predict SANDAL.</figcaption></figure>
+    <p>In 33 of the 55 errors all three models make the same wrong prediction. These are cases where the label disagrees with both the image and the title, so they are as much a property of the labels as of the models.</p>
+  </section>
+
+  <!-- ============ ABLATION ============ -->
+  <section id="ablation">
+    <h2>Ablation study</h2>
+    <p><strong>Controlled factor: is the fusion weight learned?</strong> The gated model and the fixed-gate control share encoders, initial weights, freezing schedule, projections, auxiliary heads (&lambda; = 0.3), optimizer, data, AMP setting and seeds. Only the gate differs (a learned 256-d vector vs. <em>g</em> = 0.5). Hypothesis: the learned gate raises macro-F1.</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Seed</th><th>Simple</th><th>Fixed gate</th><th>Gated</th><th>Gated &minus; Fixed (test, points)</th><th>Gated &minus; Fixed (val, points)</th></tr></thead>
+      <tbody>
+        <tr><td>42</td><td>0.9547</td><td>0.9445</td><td>0.9436</td><td>&minus;0.09</td><td>&minus;0.34</td></tr>
+        <tr><td>43</td><td>0.9468</td><td>0.9490</td><td>0.9459</td><td>&minus;0.31</td><td>&minus;0.33</td></tr>
+        <tr><td>44</td><td>0.9463</td><td>0.9517</td><td>0.9488</td><td>&minus;0.29</td><td>&minus;0.32</td></tr>
+        <tr><td>Mean &plusmn; sd</td><td>0.9493 &plusmn; 0.0047</td><td>0.9484 &plusmn; 0.0036</td><td>0.9461 &plusmn; 0.0026</td><td>&minus;0.23 &plusmn; 0.12</td><td>&minus;0.33</td></tr>
+      </tbody>
+    </table></div>
+    <p>The learned gate is slightly lower than the fixed blend at every seed on both test and validation. The test difference is smaller than the seed range of either model, so we read it as &ldquo;no gain from learning <em>g</em>&rdquo;, not as a reliable loss. The hypothesis is not supported.</p>
+    <h3>Supplementary: masking one modality at inference</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Split</th><th>&Delta; macro-F1, image masked</th><th>&Delta; macro-F1, title masked</th></tr></thead>
+      <tbody>
+        <tr><td>Validation</td><td>&minus;9.57 &plusmn; 0.23</td><td>&minus;6.64 &plusmn; 0.65</td></tr>
+        <tr><td>Test</td><td>&minus;6.55 &plusmn; 0.62</td><td>&minus;7.16 &plusmn; 0.96</td></tr>
+      </tbody>
+    </table></div>
+    <p>One modality's pooled vector is replaced by zeros in the simple-fusion checkpoints (seeds 42&ndash;44), without retraining. Masking either modality lowers macro-F1 by at least 5.9 points at every seed, so fusion uses both inputs. The order flips between validation and test, so we do not claim that fusion relies more on one modality. Zero vectors were never seen in training, so this measures sensitivity, not performance with a genuinely missing modality.</p>
   </section>
 
   <!-- ============ CONCLUSION ============ -->
   <section id="conclusion">
-    <h2>Scope and limitations</h2>
-    <p>The proposal uses a custom 12-class subset and the original catalog tags. Titles may be strong label cues. English locale tags can contain noisy translation fragments. Small images limit fine-detail recognition and conservative duplicate groups can combine distinct items. The proposal requests instructor approval of this scope and target definition.</p>
+    <h2>Limitations and conclusion</h2>
+    <h3>Limitations</h3>
+    <ul>
+      <li><strong>Three seeds, no significance test.</strong> The fusion gain over title-only is of the same order as a single model's seed range.</li>
+      <li><strong>Residual recipe differences.</strong> Title-only trains in fp32, keeps dropout active in its frozen blocks, shuffles with the global RNG and has a single linear head; these confound the fusion vs. title-only comparison.</li>
+      <li><strong>Native, broad labels.</strong> SHOES includes sandal-like and boot-like products and CHAIR/SOFA include cushions and swatches; scores partly measure agreement with catalog conventions.</li>
+      <li><strong>Near-duplicate grey zone.</strong> 116 test images are within 6 pHash bits of a training image; removing them changes macro-F1 by at most 0.18 points.</li>
+      <li><strong>Scope.</strong> Only the title is used as text; 12 product types, 1,250 pairs per class, English titles. No missing-modality training. Inference time measured on seed-42 checkpoints only.</li>
+    </ul>
+    <h3>Conclusion</h3>
+    <p><strong>RQ1:</strong> fusing the image and the title helps. Simple fusion reaches 0.9493 &plusmn; 0.0047 test macro-F1, +0.91 &plusmn; 0.87 points over title-only and positive at all three seeds, but the size of the gain is uncertain. <strong>RQ2:</strong> a learned vector gate does not improve on concatenation or on a fixed 0.5 blend. The remaining errors concentrate in footwear and seating, and many coincide with labels that contradict both the image and the title.</p>
+    <p><strong>Next step:</strong> audit the footwear and seating labels and retrain title-only with exactly the fusion recipe, to separate label noise and recipe differences from the true contribution of the image.</p>
   </section>
 
   <!-- ============ REPRODUCIBILITY ============ -->
   <section id="reproducibility">
     <h2>Reproducibility</h2>
-    <pre><code>python scripts/a3_download_abo.py
-python scripts/a3_prepare_abo.py --download-images --workers 16
-python scripts/a3_eda.py</code></pre>
-    <p>Six preparation CSV files were byte-identical after an offline rerun. The EDA summary records manifest hashes and library versions. Image receipts record source URLs, bytes, ETags and SHA-256 values. The approval record is maintained under <code>reports/a3/a3_approval.md</code>.</p>
+    <p>Run from the repository root in the conda environment <code>co3133</code>. Full commands, configuration files and the checkpoint-to-result mapping are in the <a href="https://github.com/nguyenhohongphuc/co3133-deep-learning-project#a3-reproduction-guide">README A3 reproduction guide</a> and Section 16 of the report.</p>
+    <pre><code>python -m pip install -r a3_requirements.txt
+python scripts/a3_download_abo.py
+python scripts/a3_prepare_abo.py --download-images --workers 16   # keep the committed manifests for exact reproduction
+
+# train (seed 43 shown; seeds 42-44 were used)
+python -m scripts.a3_train_image configs/a3_image_only_matched.yaml --workers 0 --seed 43 --output-dir outputs/a3_image_matched_seed43
+python -m scripts.a3_train_text results/a3/final/configs/a3_text_only_seed43.yaml --output-dir outputs/a3_text_only_seed43
+python -m scripts.a3_train_fusion configs/a3_fusion.yaml --set seed=43 --output-dir outputs/a3_fusion/concat_seed43_cuda
+python -m scripts.a3_train_fusion configs/a3_fusion_gated.yaml --set model.gate=vector train.aux_weight=0.3 seed=43 \
+  --output-dir outputs/a3_fusion/gated_vector_lam0.3_seed43     # model.gate=fixed for the ablation control
+
+# evaluate a selected checkpoint on test
+python -m scripts.a3_evaluate_fusion outputs/a3_fusion/concat_seed42_cuda/best.pt --split test
+
+# report tables and figures
+python -m scripts.a3_report_analysis</code></pre>
+    <p>The manifest hashes are recorded in the EDA summary, and each fusion run stores its configuration, commit, source hashes and a full <code>requirements.lock.txt</code>. Scores on this page are recomputed from saved predictions by <code>scripts/a3_report_analysis.py</code>.</p>
   </section>
 
   <!-- ============ AI USAGE ============ -->
   <section id="ai-usage">
     <h2>AI usage disclosure (Assignment 3)</h2>
-    <div class="note">The group declares that generative AI tools <strong>were used</strong> in this assignment. The full log is kept in <code>AI_USAGE.md</code>.</div>
+    <div class="note">The group declares that generative AI tools <strong>were used</strong> in this assignment. The detailed log is kept in <code>AI_USAGE.md</code>; the A3 report has its own disclosure section.</div>
     <div class="table-scroll">
       <table>
         <thead><tr><th>Tool / model</th><th>Used by</th><th>Stage</th><th>Purpose</th><th>Affected files / sections</th><th>Verification</th><th>Responsible member</th></tr></thead>
@@ -200,18 +371,21 @@ python scripts/a3_eda.py</code></pre>
             <td>Claude (Claude Code, Opus 5)</td>
             <td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td>
             <td>09 Sep 2026 &mdash; course website setup</td>
-            <td>Generate this assignment page template from the course handbook (section structure, cross-modal
-                validity checklist, method-content table, rubric)</td>
+            <td>Generate this assignment page template from the course handbook</td>
             <td><code>docs/assignments/assignment-3.html</code></td>
-            <td>Every section checked against the handbook requirements; the page was opened and its links
-                verified. No experimental content was generated.</td>
+            <td>Sections checked against the handbook; links verified. No experimental content was generated.</td>
             <td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td>
           </tr>
-          <tr><td>OpenAI Codex, model not recorded</td><td>Nguyễn Nhật Nam</td><td>18 Nov 2026 · A3 M1</td><td>ABO acquisition, cleaning/EDA, visual review, experiment planning and proposal drafting</td><td>scripts/a3_*.py, reports/a3/, results/a3/, website and AI_USAGE.md</td><td>Real source-file runs, all selected source mappings, 36 visual pairs, split checks, offline rerun and PDF layout review. Member review pending.</td><td>Nguyễn Nhật Nam</td></tr>
-          <tr><td>Claude (Claude Code, Opus 5.5)</td><td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td><td>18 Nov 2026 &middot; A3 M1</td><td>Merge the A3 M1 pages into the main site; update the landing-page status, deliverable links and disclosures</td><td><code>docs/index.html</code>, <code>docs/assignments/assignment-3.html</code></td><td>Merge conflict resolved by hand; page links and asset paths checked. No experimental content was generated.</td><td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td></tr>
+          <tr><td>OpenAI Codex (model not recorded)</td><td>Nguy&#7877;n Nh&#7853;t Nam</td><td>18 Nov 2026 &middot; A3 M1</td><td>ABO acquisition, cleaning/EDA, visual review, experiment planning and proposal drafting</td><td><code>scripts/a3_download_abo.py</code>, <code>scripts/a3_prepare_abo.py</code>, <code>reports/a3/a3_proposal.md</code>, <code>results/a3/data/</code></td><td>Licence and checksums checked, all 13,320 downloaded images decoded, offline rerun, split isolation and 36 visual pairs reviewed.</td><td>Nguy&#7877;n Nh&#7853;t Nam</td></tr>
+          <tr><td>Claude (Claude Code, Opus 5.5)</td><td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td><td>18 Nov 2026 &middot; A3 M1</td><td>Merge the A3 M1 pages into the main site; update the landing-page status, deliverable links and disclosures</td><td><code>docs/index.html</code>, <code>docs/assignments/assignment-3.html</code></td><td>Merge conflict resolved by hand; links and asset paths checked. No experimental content was generated.</td><td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td></tr>
+          <tr><td>ChatGPT (GPT-6.2)</td><td><!-- TODO: confirm member -->Phan Qu&#7889;c &#272;&#7841;i S&#417;n</td><td>24 Nov 2026 &middot; A3 M2</td><td>Coding assistance and experiment design for the image-only baseline</td><td>former <code>src/a3_image_only/</code> (now <code>src/a3/models/image_only.py</code>, <code>src/a3/image_engine.py</code>)</td><td><!-- TODO: how the code was checked -->Not yet recorded; the final image-only scores on this page were recomputed from saved predictions.</td><td>Phan Qu&#7889;c &#272;&#7841;i S&#417;n</td></tr>
+          <tr><td>Claude (Claude Code, Opus 5.5)</td><td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td><td>29 Nov &ndash; 1 Dec 2026 &middot; A3 M3</td><td>Refactor, debugging, tests, final experiment queues and analyses</td><td><code>src/a3/</code>, <code>scripts/a3_*</code>, <code>tests/test_a3_*.py</code>, <code>configs/a3_*</code>, <code>results/a3/</code></td><td>Tensor-equivalence checks against the <code>a3-draft</code> tag and unit tests; retraining title-only seed 42 reproduced the original weights bit for bit; saved scores re-derived from prediction files.</td><td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td></tr>
+          <tr><td>OpenAI Codex (model identifier not recorded)</td><td>Nguy&#7877;n Nh&#7853;t Nam</td><td>2 Dec 2026 &middot; A3 M3</td><td>Drafting, verification and final formatting of the submitted report <code>NNs_A3_Report.pdf</code></td><td><code>reports/a3/NNs_A3_Report.pdf</code> (LaTeX source preserved in commit <code>f815fa3</code>)</td><td>Report drafted from saved artifacts; metrics cross-checked against saved JSONs and the fixed manifests; reviewed by the member before final formatting.</td><td>Nguy&#7877;n Nh&#7853;t Nam</td></tr>
+          <tr><td>Claude (Claude Code, Opus 5.5)</td><td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td><td>1&ndash;2 Dec 2026 &middot; A3 M3</td><td>Report analysis scripts, tables and figures; an earlier report draft (not submitted); slide speaking notes; this page update</td><td><code>scripts/a3_report_*.py</code>, <code>results/a3/report/</code>, <code>results/a3/figures/</code>, <code>docs/assignments/assignment-3.html</code>, <code>docs/index.html</code></td><td>The analysis script asserts recomputed accuracy and macro-F1 equal the saved metrics for all 15 runs; page numbers checked against the submitted report.</td><td>H&#7891; H&#7891;ng Ph&uacute;c Nguy&ecirc;n</td></tr>
         </tbody>
       </table>
     </div>
+    <p style="font-size:14px;color:var(--muted)">The group is fully responsible for all submitted code, numbers, figures and text, and every member must be able to explain any part of the submission.</p>
   </section>
 
   <!-- ============ RUBRIC ============ -->
@@ -219,14 +393,14 @@ python scripts/a3_eda.py</code></pre>
     <h2>Grading rubric (within Assignment 3)</h2>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Component</th><th>What is assessed</th><th>Weight</th></tr></thead>
+        <thead><tr><th>Component</th><th>What is assessed</th><th>Weight</th><th>Where on this page</th></tr></thead>
         <tbody>
-          <tr><td>Problem &amp; data understanding</td><td>Pair validity, EDA, leakage-aware splits</td><td>15%</td></tr>
-          <tr><td>Data &amp; training pipeline</td><td>Multimodal loading, alignment, training loop</td><td>15%</td></tr>
-          <tr><td>Methods &amp; implementation</td><td>Unimodal baselines, fusion, improved multimodal model</td><td>25%</td></tr>
-          <tr><td>Experimental design &amp; results</td><td>Comparisons, metrics, compute cost</td><td>20%</td></tr>
-          <tr><td>Analysis &amp; error analysis</td><td>Support/conflict cases, ablation, limitations</td><td>15%</td></tr>
-          <tr><td>Reproducibility, report &amp; presentation</td><td>Repo, pages, video, disclosure, writing</td><td>10%</td></tr>
+          <tr><td>Problem &amp; data understanding</td><td>Pair validity, EDA, leakage-aware splits</td><td>15%</td><td><a href="#problem">Problem</a>, <a href="#data">Data</a></td></tr>
+          <tr><td>Data &amp; training pipeline</td><td>Multimodal loading, alignment, training loop</td><td>15%</td><td><a href="#methodology">Methodology</a>, <a href="#setup">Setup</a></td></tr>
+          <tr><td>Methods &amp; implementation</td><td>Unimodal baselines, fusion, improved multimodal model</td><td>25%</td><td><a href="#methodology">Methodology</a></td></tr>
+          <tr><td>Experimental design &amp; results</td><td>Comparisons, metrics, compute cost</td><td>20%</td><td><a href="#results">Results</a></td></tr>
+          <tr><td>Analysis &amp; error analysis</td><td>Support/conflict cases, ablation, limitations</td><td>15%</td><td><a href="#discussion">Discussion</a>, <a href="#error-analysis">Errors</a>, <a href="#ablation">Ablation</a></td></tr>
+          <tr><td>Reproducibility, report &amp; presentation</td><td>Repo, pages, video, disclosure, writing</td><td>10%</td><td><a href="#links">Links</a>, <a href="#reproducibility">Reproducibility</a></td></tr>
         </tbody>
       </table>
     </div>

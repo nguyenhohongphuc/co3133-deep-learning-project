@@ -233,8 +233,10 @@ failed run does not stop the queue.
 | `results/a3/gated/` | `scripts/a3_gated_queue.sh` | `outputs/a3_fusion/*_cuda` and `gated_*` |
 | `results/a3/analysis/`, `results/a3/ablation/` (kept for reference) | same scripts | old image-only `results/a3_image_only/resnet50` and the MPS fusion `outputs/a3_fusion/concat_seed42` |
 
-Checkpoints (`*.pt`) are not in Git. The seed-42 `best.pt` files of image-only matched, text-only, simple fusion CUDA,
-gated and fixed gate are shared on the team Drive; put each one back at the path above before evaluating.
+Checkpoints (`*.pt`) are not in Git. All 15 final `best.pt` files (image-only matched, text-only, simple fusion CUDA,
+fixed gate and gated, seeds 42/43/44) are in the [A3 checkpoint folder](https://drive.google.com/drive/folders/16KcjbOZnC0CrQDK0O2rGU2lZZsJmH2cx?usp=sharing) (anyone with the link can view).
+The folder mirrors the repository paths above; copy its `outputs/` and `results/` folders into the repository root
+before evaluating.
 
 ## Assignment 2 (30VNFoods, image classification)
 
@@ -640,6 +642,10 @@ If you change code after step 2, go back to step 2 and train again.
   `<run_id>.pt`; save it as `results/a2/runs/<run_id>/best.pt`, beside that run's `config.yaml`, then evaluate with
   `python -m src.a2.evaluate --run-dir results/a2/runs/<run_id> --split test`.
   Run IDs: `a2_cnn_s42_1028-1546`, `a2_resnet50_{frozen,full}_s{42,43,44}_1110-*` (see `results/a2/runs/`).
+- **A3 (Google Drive):** the 15 reported A3 checkpoints (5 models × seeds 42–44, 205–347 MB each, 4.4 GB in total)
+  are in the [A3 checkpoint folder](https://drive.google.com/drive/folders/16KcjbOZnC0CrQDK0O2rGU2lZZsJmH2cx?usp=sharing) (anyone with the link can view), with the
+  repository paths kept (`outputs/...`, `results/a3/text_only_seed42/`). Copy them into the repository root and see
+  [Which checkpoint each A3 result uses](#which-checkpoint-each-a3-result-uses).
 - **Reconstruct:** check out the commit recorded in that run's `metrics.json`, copy the run's `config.yaml` to
   `configs/a1.yaml`, and run `python -m src.train --model <model>`. The committed split and the fixed seed give
   the same data order; small numerical differences on the GPU are possible.

@@ -1,0 +1,8 @@
+language,test,train,validation
+en_AE,30,229,39
+en_AU,27,226,31
+en_CA,157,1255,131
+en_GB,128,975,143
+en_IN,99,1227,96
+en_SG,3,11,0
+en_US,619,4578,623

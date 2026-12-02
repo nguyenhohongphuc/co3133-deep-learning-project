@@ -1,0 +1,87 @@
+{
+  "protocol": "Fine-tuning stage (layer4 and/or last 2 DistilBERT blocks open). 20 AdamW steps on real training batches (batch 32, seed-42 shuffle) and the first test batches (batch 32) in eval mode; torch.cuda.max_memory_allocated after reset. AMP fp16 for image-only and fusion, fp32 for text-only, as in the training recipes. Pretrained initial weights, no checkpoint loaded.",
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "torch": "2.14.1+cu126",
+  "rows": [
+    {
+      "model": "image_only_matched",
+      "total_params": 23532620,
+      "trainable_params_epochs_1_2": 24588,
+      "trainable_params_epoch_3_on": 14989324,
+      "modules": {
+        "resnet50_backbone": 23508032,
+        "layer4": 14964736,
+        "head_fc": 24588
+      },
+      "amp_fp16": true,
+      "train_peak_allocated_gib": 0.393,
+      "eval_peak_allocated_gib": 0.279
+    },
+    {
+      "model": "text_only",
+      "total_params": 66372108,
+      "trainable_params_epochs_1_2": 9228,
+      "trainable_params_epoch_3_on": 14184972,
+      "modules": {
+        "distilbert": 66362880,
+        "distilbert_last2_blocks": 14175744,
+        "head": 9228
+      },
+      "amp_fp16": false,
+      "train_peak_allocated_gib": 0.663,
+      "eval_peak_allocated_gib": 0.348
+    },
+    {
+      "model": "simple_fusion",
+      "total_params": 90595148,
+      "trainable_params_epochs_1_2": 724236,
+      "trainable_params_epoch_3_on": 29864716,
+      "modules": {
+        "resnet50_backbone": 23508032,
+        "layer4": 14964736,
+        "distilbert": 66362880,
+        "distilbert_last2_blocks": 14175744,
+        "fusion_head": 724236
+      },
+      "amp_fp16": true,
+      "train_peak_allocated_gib": 0.886,
+      "eval_peak_allocated_gib": 0.531
+    },
+    {
+      "model": "fixed_gate",
+      "total_params": 90629220,
+      "trainable_params_epochs_1_2": 758308,
+      "trainable_params_epoch_3_on": 29898788,
+      "modules": {
+        "resnet50_backbone": 23508032,
+        "layer4": 14964736,
+        "distilbert": 66362880,
+        "distilbert_last2_blocks": 14175744,
+        "fusion_head": 758308,
+        "gate_mlp": 0,
+        "aux_heads": 33816
+      },
+      "amp_fp16": true,
+      "train_peak_allocated_gib": 0.907,
+      "eval_peak_allocated_gib": 0.531
+    },
+    {
+      "model": "gated_vector",
+      "total_params": 90678820,
+      "trainable_params_epochs_1_2": 807908,
+      "trainable_params_epoch_3_on": 29948388,
+      "modules": {
+        "resnet50_backbone": 23508032,
+        "layer4": 14964736,
+        "distilbert": 66362880,
+        "distilbert_last2_blocks": 14175744,
+        "fusion_head": 807908,
+        "gate_mlp": 49600,
+        "aux_heads": 33816
+      },
+      "amp_fp16": true,
+      "train_peak_allocated_gib": 0.864,
+      "eval_peak_allocated_gib": 0.531
+    }
+  ]
+}

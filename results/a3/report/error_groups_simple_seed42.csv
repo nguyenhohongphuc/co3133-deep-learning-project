@@ -1,0 +1,9 @@
+group,errors,items,rate,wilson95,example,example_true_pred,example_title
+footwear (true in BOOT/SANDAL/SHOES),37,301,0.12292358803986711,"[0.09051096524440391, 0.16483966561083027]",B07L95D8VZ,SHOES->SANDAL,find. Womens Wedge Heels Sandals Wedge Sandal
+CHAIR or SOFA,13,222,0.05855855855855856,"[0.03453780586669003, 0.09759674098100202]",B082PRBNTM,SOFA->CHAIR,"AmazonBasics LeatherSoft Kids/Youth Recliner with Armrest Storage, 5+ Age Group, Light Pink (Renewed)"
+fine jewellery (3 classes),4,256,0.015625,"[0.006092598203366294, 0.039479262709196654]",B00EPBAKO6,FINERING->FINENECKLACEBRACELETANKLET,"Sterling Silver ""You are braver than you believe..."" Cuff Bracelet, 7"""
+EDA label-review flag,15,21,0.7142857142857143,"[0.5004361928391441, 0.8618613704787788]",B07L3M4GBN,SHOES->SANDAL,find. Womens Large Buckle Block Heel Sandal Heeled Sandal
+pHash gray zone (<= 6 bits),6,116,0.05172413793103448,"[0.02391865346304596, 0.1082681454676646]",B07HPSM3JG,SHOES->SANDAL,"find. Block Heel Ankle Strap Open Toe Sandals, Orange Peach), 3/ 3.5 UK"
+image and text disagree,12,100,0.12,"[0.06999406437019488, 0.19812099426711421]",B0714MT92W,BOOT->SHOES,The Fix Amazon Brand Women's Nash Floral Embroidery Oval Heel Ankle Bootie
+fusion confidence >= 0.9,44,1025,0.042926829268292686,"[0.032130987989167, 0.05713588401846678]",B07L95D8VZ,SHOES->SANDAL,find. Womens Wedge Heels Sandals Wedge Sandal
+fusion confidence < 0.9,11,38,0.2894736842105263,"[0.17003277828483065, 0.44757137675752057]",B07R6BMNJM,BOOT->SHOES,find. Women's Lace Up Leather Gumsole
