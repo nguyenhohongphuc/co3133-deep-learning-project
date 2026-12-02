@@ -1,0 +1,116 @@
+% !TeX root = ../main.tex
+\section{Reproducibility}
+\label{sec:reproducibility}
+
+\subsection{Deliverables and Links}
+
+\begin{itemize}
+  \item Repository: \url{https://github.com/nguyenhohongphuc/co3133-deep-learning-project}.
+  \item Assignment 3 page: \url{https://nguyenhohongphuc.github.io/co3133-deep-learning-project/assignments/assignment-3.html}. \TODO{verify the live URL after the final page update}
+  \item Dataset proposal and approval record: \file{reports/a3/a3_proposal.md}, \file{reports/a3/a3_approval.md} (Appendix~\ref{app:a3-proposal}).
+  \item Slides: \TODO{missing: A3 slides file/link}. YouTube video: \TODO{missing: A3 video link}.
+  \item Checkpoints: \TODO{missing: shared location of the final \texttt{best.pt} files}. Without it, the retraining commands below reconstruct them.
+  \item Final PDF on the LMS: \texttt{NNs\_A3\_Report.pdf}.
+\end{itemize}
+
+\subsection{Environment}
+
+Run all commands from the repository root in the conda environment \texttt{co3133}: Python 3.10.21, torch \texttt{2.14.1+cu126}, torchvision \texttt{0.29.1+cu126}, and transformers 5.20.2. The versions are pinned in \file{a3_requirements.txt}, and each fusion run also stores a full \file{requirements.lock.txt}. The final runs used an NVIDIA GeForce RTX 4060 Laptop GPU (8\,GB).
+\begingroup\footnotesize
+\begin{verbatim}
+conda activate co3133
+python -m pip install -r a3_requirements.txt
+\end{verbatim}
+\endgroup
+
+\subsection{Data Download and Placement}
+
+\begingroup\footnotesize
+\begin{verbatim}
+python scripts/a3_download_abo.py
+python scripts/a3_prepare_abo.py --classes BOOT CHAIR FINEEARRING \
+  FINENECKLACEBRACELETANKLET FINERING HANDBAG RUG SANDAL SHOES SOFA TABLE \
+  WALL_ART --max-per-class 1250 --seed 42 --phash-distance 4 \
+  --download-images --workers 16
+\end{verbatim}
+\endgroup
+Raw data are stored in \file{data/raw/abo/} and images in \file{data/raw/abo/images/small/}. The committed manifests are in \file{data/processed/abo/}. \file{scripts/a3_prepare_abo.py} overwrites these manifests, so to reproduce the reported runs, download only the images and keep the committed CSVs (\file{reports/a3/a3_refactor_data_loader.md}, Section 2). The manifest hashes are in \file{results/a3/eda/a3_eda_summary.json}. \file{python -m scripts.a3_check_data_equivalence} checks the loader output against the reference digest \texttt{9255b209\ldots}.
+
+\subsection{Run Identifiers}
+
+Table~\ref{tab:a3-repro-runs} maps each model and seed to its run directory, selected epoch, and recorded commit.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Final runs. ``Commit'' is the value recorded in the run's \file{run_config.json}. \texttt{a3d4153} has the same tree as \texttt{18a2832}, and the fusion training sources match \texttt{0020f33} (Section~\ref{sec:training-and-evaluation}). Checkpoints are not in git.}
+  \label{tab:a3-repro-runs}
+  \scriptsize
+  % src: run_config.json git_commit; results/a3/report/runs_test.csv
+  \begin{tabular}{@{}llrrl@{}}
+    \toprule
+    Model & Run directory & Seed & Selected epoch & Commit \\
+    \midrule
+    Image-only & \file{outputs/a3_image_matched_seed42} & 42 & 5 & \texttt{a3d4153} \\
+               & \file{outputs/a3_image_matched_seed43} & 43 & 7 & \texttt{a3d4153} \\
+               & \file{outputs/a3_image_matched_seed44} & 44 & 7 & \texttt{a3d4153} \\
+    Text-only  & \file{results/a3/text_only_seed42} & 42 & 9 & \texttt{8e93cae}$^{a}$ \\
+               & \file{outputs/a3_text_only_seed43} & 43 & 11 & n/r$^{b}$ \\
+               & \file{outputs/a3_text_only_seed44} & 44 & 7 & n/r$^{b}$ \\
+    Simple fusion & \file{outputs/a3_fusion/concat_seed42_cuda} & 42 & 12 & \texttt{a3d4153} \\
+                  & \file{outputs/a3_fusion/concat_seed43_cuda} & 43 & 9 & \texttt{a3d4153} \\
+                  & \file{outputs/a3_fusion/concat_seed44_cuda} & 44 & 11 & \texttt{a3d4153} \\
+    Fixed gate & \file{outputs/a3_fusion/gated_fixed_lam0.3_seed42} & 42 & 11 & \texttt{a3d4153} \\
+               & \file{outputs/a3_fusion/gated_fixed_lam0.3_seed43} & 43 & 11 & \texttt{a3d4153} \\
+               & \file{outputs/a3_fusion/gated_fixed_lam0.3_seed44} & 44 & 11 & \texttt{a3d4153} \\
+    Gated (vector) & \file{outputs/a3_fusion/gated_vector_lam0.3_seed42} & 42 & 14 & \texttt{a3d4153} \\
+                   & \file{outputs/a3_fusion/gated_vector_lam0.3_seed43} & 43 & 11 & \texttt{a3d4153} \\
+                   & \file{outputs/a3_fusion/gated_vector_lam0.3_seed44} & 44 & 11 & \texttt{a3d4153} \\
+    \bottomrule
+  \end{tabular}\\[2pt]
+  {\scriptsize $^{a}$Commit of the original training script; the run itself did not record one. $^{b}$Not recorded. \TODO{commit for text-only seeds 43 and 44}}
+\end{table}
+
+Text-only seeds 43 and 44 ran in the queue \file{scripts/a3_final_queue.sh} on 1 December 2026, together with the image-only runs that record \texttt{a3d4153}. Their own directories hold only \file{config.yaml} and no commit.
+\subsection{Commands}
+
+The commands below are copied from the queues \file{scripts/a3_gated_queue.sh} and \file{scripts/a3_final_queue.sh}, shown for seed 42 or 43. Evaluate a saved checkpoint on test:
+\begingroup\footnotesize
+\begin{verbatim}
+python -m scripts.a3_evaluate_image configs/a3_image_only_matched.yaml \
+  --seed 42 --output-dir outputs/a3_image_matched_seed42
+python -m scripts.a3_evaluate_text outputs/a3_text_only_seed43/best.pt --split test
+python -m scripts.a3_evaluate_fusion outputs/a3_fusion/concat_seed42_cuda/best.pt --split test
+\end{verbatim}
+\endgroup
+Retrain:
+\begingroup\footnotesize
+\begin{verbatim}
+python -m scripts.a3_train_image configs/a3_image_only_matched.yaml --workers 0 \
+  --seed 43 --output-dir outputs/a3_image_matched_seed43
+python -m scripts.a3_train_text results/a3/final/configs/a3_text_only_seed43.yaml \
+  --output-dir outputs/a3_text_only_seed43
+python -m scripts.a3_train_fusion configs/a3_fusion.yaml --set seed=43 \
+  --output-dir outputs/a3_fusion/concat_seed43_cuda
+python -m scripts.a3_train_fusion configs/a3_fusion_gated.yaml \
+  --set model.gate=vector train.aux_weight=0.3 seed=43 \
+  --output-dir outputs/a3_fusion/gated_vector_lam0.3_seed43
+\end{verbatim}
+\endgroup
+Text-only seed 42 used \file{configs/a3_text_only.yaml} (seed 42). Use \texttt{model.gate=fixed} for the fixed-gate control. Reproduce the analyses, report tables, and figures:
+\begingroup\footnotesize
+\begin{verbatim}
+python -m scripts.a3_modality_analysis \
+  --image-pred outputs/a3_image_matched_seed42/test_predictions.csv \
+  --fusion-pred outputs/a3_fusion/concat_seed42_cuda/evaluation_best_test/predictions.csv \
+  --out results/a3/analysis_matched_seed42
+python -m scripts.a3_ablation_mask outputs/a3_fusion/concat_seed42_cuda/best.pt \
+  --out results/a3/ablation_cuda/seed42
+python -m scripts.a3_inference_time
+python -m scripts.a3_data_checks
+python -m scripts.a3_final_summary
+python -m scripts.a3_report_compute       # GPU; writes results/a3/report/compute.json
+python -m scripts.a3_report_analysis      # writes results/a3/report/ and results/a3/figures/
+\end{verbatim}
+\endgroup
+The logs of the original analysis runs are under \file{results/a3/final/logs/} and \file{results/a3/gated/logs/}.

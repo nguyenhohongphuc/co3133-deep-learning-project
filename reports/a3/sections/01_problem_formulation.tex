@@ -1,0 +1,31 @@
+% !TeX root = ../main.tex
+\section{Problem Formulation}
+\label{sec:problem-formulation}
+
+\subsection{Motivation}
+
+Online catalogs assign each listing a product type that drives search, browsing, and attribute templates. Sellers provide a photograph and a title, and either can be insufficient on its own. A studio photograph of a wedge shoe can look like a sandal, and a chair cushion can look like a sofa seat. Titles can be brand-heavy, name an accessory instead of the product, or omit the product noun altogether. For example, the CHAIR listing \texttt{B000E617U2} is titled ``Strathwood Chaise Lounge Replacement Cushion, Daiquri'' % src: results/a3/eda/a3_label_review_candidates.csv
+. Combining the two sources is expected to resolve some of these cases, at the price of running two encoders.
+
+\subsection{Input and Output}
+
+The prediction unit is one ABO item ID with its main image and its English-locale title. Let $x^{\mathrm{img}}\in\mathbb{R}^{3\times224\times224}$ be the preprocessed image, $x^{\mathrm{txt}}=(t_1,\ldots,t_L)$ the WordPiece token IDs of the title with attention mask $m\in\{0,1\}^L$ and $L\le96$, and $y\in\{0,\ldots,11\}$ the native product-type label. Each model $f_\theta$ uses one or both inputs and returns one logit per class:
+\begin{equation}
+  z=f_\theta\!\left(x^{\mathrm{img}},x^{\mathrm{txt}}\right)\in\mathbb{R}^{12},
+  \qquad
+  \hat{y}=\operatorname*{arg\,max}_{k\in\{0,\ldots,11\}} z_k .
+\end{equation}
+The image-only model ignores $x^{\mathrm{txt}}$ and the text-only model ignores $x^{\mathrm{img}}$.
+
+\subsection{Main Difficulties}
+
+\begin{itemize}
+  \item \textbf{Overlapping catalog tags.} BOOT, SANDAL, and SHOES, and also CHAIR and SOFA, are separate tags whose members look alike. SHOES is broad enough to include sandal-like and boot-like products (Section~\ref{sec:dataset-description}).
+  \item \textbf{Label words in the text.} Most titles contain the class name, so the text model can learn a keyword lookup. The hard cases are titles that name another class or no class at all.
+  \item \textbf{Shared and near-identical photographs.} Product variants share one main image, and studio photographs of different products can be almost identical. A random item-level split would leak images between train and test, so the split must be made over groups (Section~\ref{sec:data-preparation}).
+  \item \textbf{Unequal modality strength.} The title alone is already strong. A fusion model must learn when to trust the weaker image, and a gain over text-only is therefore expected to be small and noisy.
+\end{itemize}
+
+\subsection{Research Question}
+
+How much does fusing the image and the title improve test macro-F1 over the better single-modality model, and at what cost in parameters, memory, and inference time? A secondary question asks whether a learned gate that weights the two modalities per item improves on plain concatenation. All models share the encoders, preprocessing, split, training recipe, and seeds (Section~\ref{sec:training-and-evaluation}). The answers apply to this 12-class subset of ABO and its grouped split.

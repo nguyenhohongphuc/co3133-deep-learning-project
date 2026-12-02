@@ -1,0 +1,65 @@
+% !TeX root = ../main.tex
+\section*{AI Usage Disclosure}
+\addcontentsline{toc}{section}{AI Usage Disclosure}
+
+% Draft assembled from AI_USAGE.md, docs/assignments/assignment-3.html, src/a3_image_only/README.md and
+% reports/a3/a3_refactor_data_loader.md. Fields follow the handbook, Section 5.2. Each member confirms their entry.
+The group declares that generative AI tools were used in this assignment. Each use is listed with the fields required by the handbook (Section 5.2). The detailed log is \file{AI_USAGE.md}, and the same disclosure appears on the landing page and the Assignment 3 page. \TODO{each member confirms their entry; AI\_USAGE.md has no A3 entries yet for uses 2--4}
+
+\newcommand{\aiuse}[9]{%
+  \begin{tabularx}{\linewidth}{@{}>{\bfseries}p{0.26\linewidth}Y@{}}
+    \toprule
+    Tool & #1 \\ Used by & #2 \\ Time / stage & #3 \\ Purpose & #4 \\ Affected sections and files & #5 \\
+    Representative prompt & #6 \\ Editing and verification & #7 \\ Verification sources & #8 \\ Responsible member & #9 \\
+    \bottomrule
+  \end{tabularx}\par\medskip}
+
+\small
+\textbf{Use 1: dataset acquisition, cleaning, EDA, and proposal.}\par
+\aiuse{OpenAI Codex (model identifier not recorded)}
+      {Nguyễn Nhật Nam (2352778)}
+      {18 November 2026, milestone M1}
+      {Coding assistance, result analysis, report writing (proposal)}
+      {\file{scripts/a3_download_abo.py}, \file{scripts/a3_prepare_abo.py}, \file{data/processed/abo/}, \file{results/a3/data/}, \file{reports/a3/a3_proposal.md}; report Sections 2--3}
+      {\TODO{prompt summary from AI\_USAGE.md is not recorded; add one}}
+      {Checked the ABO licence, transfer sizes and checksums, decoded all 13,320 downloaded images, re-ran the preparation offline, checked split isolation and source provenance, and inspected the pair preview. Member review was recorded as pending.}
+      {Official ABO site and licence, downloaded source metadata, generated manifests and audit outputs}
+      {Nguyễn Nhật Nam (2352778)}
+
+\textbf{Use 2: image-only baseline.}\par
+\aiuse{ChatGPT (GPT-6.2)}
+      {\TODO{confirm member; the note is in the image-only README committed by Phan Quốc Đại Sơn}}
+      {24 November 2026, image-only implementation (milestone M2)}
+      {Coding assistance, experiment design}
+      {Former \file{src/a3_image_only/} (now \file{src/a3/models/image_only.py}, \file{src/a3/image_engine.py}); report Section 5}
+      {\TODO{missing}}
+      {\TODO{missing: how the code was checked}}
+      {\TODO{missing}}
+      {\TODO{missing}}
+
+\textbf{Use 3: refactor, final experiments, and analyses.}\par
+\aiuse{Claude (Claude Code, Opus 5.5)}
+      {\TODO{confirm member (git author of these commits: ``Nguyen'')}}
+      {29 November--1 December 2026, milestone M3}
+      {Coding assistance, debugging, test generation, experiment design, result analysis}
+      {\file{src/a3/}, \file{scripts/a3_*}, \file{tests/test_a3_*.py}, \file{configs/a3_*}, \file{results/a3/}; report Sections 4--13}
+      {\TODO{add a representative prompt}}
+      {Each refactor step was checked by a tensor-equivalence script against the \texttt{a3-draft} tag and by unit tests, and retraining text-only seed 42 reproduced the original weights bit for bit (\file{reports/a3/a3_refactor_data_loader.md}). Experiment queues were logged in \file{results/a3/gated/} and \file{results/a3/final/}, and saved scores were re-derived from prediction files.}
+      {PyTorch, torchvision, and transformers documentation; scikit-learn metrics; the repository's tests and saved outputs}
+      {\TODO{confirm}}
+
+\textbf{Use 4: report drafting.}\par
+\aiuse{Claude (Claude Code, Opus 5.5)}
+      {\TODO{confirm member}}
+      {1--2 December 2026, final report}
+      {Report writing, result analysis, figure generation}
+      {\file{reports/a3/} (all sections); \file{scripts/a3_report_analysis.py}, \file{scripts/a3_report_compute.py}, \file{scripts/a3_report_batch.py}; \file{results/a3/report/}, \file{results/a3/figures/}}
+      {``Write the A3 report section by section. Every number must come from a file in the repo; mark missing values as TODO.'' (paraphrased)}
+      {Every reported number carries a source comment in the LaTeX. The analysis script recomputes accuracy and macro-F1 from the saved predictions and asserts equality with the saved metric files for all 15 runs. Parameter totals match the saved run configurations. \TODO{member review of each section}}
+      {Course handbook, saved configurations, histories, predictions, and metric files}
+      {\TODO{confirm}}
+
+\textbf{Use 5: text-only and simple-fusion implementations.} \TODO{no AI-use record found for the text-only (commit \texttt{8e93cae}) and simple-fusion (commit \texttt{513c77c}) code; state the tool and fields, or state that no AI tool was used}
+
+\normalsize
+The group remains responsible for all submitted code, numbers, figures, and text.

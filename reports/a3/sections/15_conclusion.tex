@@ -1,0 +1,13 @@
+% !TeX root = ../main.tex
+\section{Conclusion}
+\label{sec:conclusion}
+
+\textbf{Answer to the research question.} Fusing the image and the title improves test macro-F1 over the best single modality (the title) by about one point ($+0.91\pm0.87$, positive at all three seeds). The cost is roughly 1.4 times the parameters and 3.8 times the training time, and the end-to-end inference is 7.6 times slower. A learned gate does not improve on plain concatenation.
+
+On a 12-class ABO subset with a grouped split, the title is the stronger single modality. Text-only reaches $0.9401\pm0.0044$ test macro-F1, against $0.9190\pm0.0023$ for image-only. Simple fusion by concatenation reaches $0.9493\pm0.0047$. It improves on text-only at each of three seeds, but by an uneven $+0.91\pm0.87$ points. A learned vector gate with auxiliary heads ($0.9461\pm0.0026$) does not improve on concatenation and is slightly below a fixed 0.5 blend at every seed. The gain costs 1.37 times the parameters of text-only and 3.8 times its training time. Inference is 2.8 times slower in the forward pass and 7.6 times slower end-to-end, mostly because images must be decoded. All costs stay below 1\,GiB of GPU memory and 4\,ms per item.
+
+Errors concentrate in footwear (63--67\% of fusion errors) and in seating. The most persistent failure is SHOES-labelled sandals that all models call SANDAL. These coincide with the EDA's label-review flags: 15 of 21 flagged test items are misclassified at every seed.
+
+\textbf{Generalization.} The results apply to English-locale catalog titles and studio product photographs of one retailer, in 12 product types with a 1,250-pair cap. We expect the ranking to depend on how often titles name the category (83\% here). On data with less explicit titles, the image share of the evidence, and possibly the fusion gain, would be larger, but we have not tested this.
+
+The most informative next experiment is a label audit of the validation footwear and seating items, followed by retraining and re-selection with corrected or excluded flagged pairs. This would show how much of the remaining gap, and of the fusion gain, comes from label conventions and how much from model capacity. A second step is to retrain text-only with the fusion recipe (fp16 and frozen blocks in evaluation mode) for a cleaner paired comparison.

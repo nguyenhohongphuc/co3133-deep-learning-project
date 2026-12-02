@@ -1,0 +1,133 @@
+% !TeX root = ../main.tex
+\clearpage
+\section{Quantitative Results}
+\label{sec:quantitative-results}
+
+\subsection{Main Test Results}
+
+Table~\ref{tab:a3-main} gives the test results of the validation-selected checkpoints. Appendix Table~\ref{tab:a3-test-per-run} lists each seed.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Test accuracy and macro-F1 of the validation-selected checkpoints, mean $\pm$ sample standard deviation over seeds 42, 43, 44 (1,063 test pairs per seed). Source: \file{results/a3/report/main_table.csv}, recomputed from the saved predictions and identical to \file{results/a3/FINAL_SUMMARY.md}.}
+  \label{tab:a3-main}
+  % src: results/a3/report/main_table.csv
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Model & Test accuracy & Test macro-F1 & Val macro-F1 (selected) \\
+    \midrule
+    Image-only (ResNet-50)          & $0.9091\pm0.0020$ & $0.9190\pm0.0023$ & $0.9468\pm0.0027$ \\
+    Text-only (DistilBERT)          & $0.9301\pm0.0052$ & $0.9401\pm0.0044$ & $0.9691\pm0.0004$ \\
+    Simple fusion (concatenation)   & $\mathbf{0.9417}\pm0.0057$ & $\mathbf{0.9493}\pm0.0047$ & $0.9806\pm0.0022$ \\
+    Fixed gate ($g=0.5$, $\lambda=0.3$) & $0.9401\pm0.0038$ & $0.9484\pm0.0036$ & $0.9830\pm0.0012$ \\
+    Gated (vector, $\lambda=0.3$)   & $0.9379\pm0.0028$ & $0.9461\pm0.0026$ & $0.9796\pm0.0013$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Reference only (seed 42, different recipe or device)}} \\
+    Image-only, full fine-tuning    & $0.8937$ & $0.9061$ & $0.9652$ \\
+    Simple fusion, Apple MPS (fp32) & $0.9398$ & $0.9474$ & $0.9841$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Simple fusion has the highest mean test macro-F1 and accuracy. Text-only is second and image-only third, and the three fusion heads lie within 0.0032 macro-F1 of each other. Table~\ref{tab:a3-paired} compares the models seed by seed. Fusion is ahead of text-only at all three seeds, by $+0.91\pm0.87$ points on average. The gain is not uniform: $+1.90$ at seed 42 but only $+0.25$ at seed 43. Its size is about the same as the seed-to-seed range of text-only itself (0.87 points). The ordering is consistent on these three seeds, but the size of the gain is uncertain. The gain over image-only ($+3.02\pm0.37$) is larger than any within-model seed range (at most 0.87 points). Neither gate variant improves on simple fusion. The learned gate is below the fixed gate at all three seeds by a small margin ($-0.23\pm0.12$ points).
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Paired per-seed differences in test macro-F1 (points, A $-$ B), with accuracy differences in percentage points. ``All seeds'' applies the pre-registered rule ($\Delta>0$ at all three seeds). Source: \file{results/a3/report/report_stats.json} (\texttt{paired}).}
+  \label{tab:a3-paired}
+  % src: results/a3/report/report_stats.json paired[*]
+  \begin{tabular}{@{}lrrrrrl@{}}
+    \toprule
+    A $-$ B & Seed 42 & Seed 43 & Seed 44 & Mean $\pm$ sd & Acc.\ mean & A better at all seeds? \\
+    \midrule
+    Simple fusion $-$ Text-only  & $+1.90$ & $+0.25$ & $+0.59$ & $+0.91\pm0.87$ & $+1.16$ & yes \\
+    Simple fusion $-$ Image-only & $+3.39$ & $+3.04$ & $+2.65$ & $+3.02\pm0.37$ & $+3.26$ & yes \\
+    Text-only $-$ Image-only     & $+1.49$ & $+2.79$ & $+2.06$ & $+2.11\pm0.65$ & $+2.10$ & yes \\
+    Fixed gate $-$ Simple fusion & $-1.02$ & $+0.22$ & $+0.54$ & $-0.09\pm0.82$ & $-0.16$ & no (sign changes) \\
+    Gated $-$ Fixed gate         & $-0.09$ & $-0.31$ & $-0.29$ & $-0.23\pm0.12$ & $-0.22$ & no (B better at all) \\
+    Gated $-$ Simple fusion      & $-1.10$ & $-0.09$ & $+0.25$ & $-0.31\pm0.70$ & $-0.38$ & no (sign changes) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The two reference rows are not part of the controlled comparison. Full fine-tuning of the image model scored 0.9652 on validation but 0.9061 on test, a larger validation--test gap than the matched recipe shows (Section~\ref{sec:training-behaviour}). With a single seed we cannot tell whether one recipe is better. The MPS run of simple fusion used the same code and seed on a different device and precision. Its test macro-F1 (0.9474) differs from the CUDA seed-42 run (0.9547) by 0.73 points, which is comparable to the spread between CUDA seeds.
+
+\subsection{Compute Cost}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Compute cost. Parameters and peak memory: \file{results/a3/report/compute.json} (20 fine-tuning-stage steps, batch 32). Training time: mean over three seeds from Table~\ref{tab:a3-checkpoints}. Inference: \file{results/a3/inference_time/inference_time.json}, seed-42 checkpoints, RTX 4060 Laptop GPU, batch 32, zero workers.}
+  \label{tab:a3-compute}
+  % src: results/a3/report/compute.json; results/a3/report/main_table.csv minutes_mean/std; results/a3/inference_time/inference_time.md
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{Parameters (M)} & \multicolumn{2}{c}{Peak GPU mem.\ (GiB)} & Train & \multicolumn{2}{c}{Inference (ms/item)} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){7-8}
+    Model & Total & Trainable & Train step & Eval & (min) & Forward & End-to-end \\
+    \midrule
+    Image-only     & 23.53 & 14.99 & 0.39 & 0.28 & $7.40\pm0.04$ & 0.883 & 2.67 \\
+    Text-only (fp32) & 66.37 & 14.18 & 0.66 & 0.35 & $2.30\pm0.42$ & 0.472 & 0.48 \\
+    Simple fusion  & 90.60 & 29.86 & 0.89 & 0.53 & $8.73\pm0.57$ & 1.306 & 3.66 \\
+    Fixed gate     & 90.63 & 29.90 & 0.91 & 0.53 & $10.98\pm2.13$ & n/m & n/m \\
+    Gated (vector) & 90.68 & 29.95 & 0.86 & 0.53 & $8.66\pm0.04$ & 1.370 & 3.64 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:a3-compute} gives the cost of the gain. Compared with text-only, simple fusion has 1.37 times as many parameters, twice as many trainable parameters, and 1.3 times the peak training memory. It also takes about 3.8 times as long to train and 2.8 times as long per item in the pure forward pass. End-to-end, it is 7.6 times slower per item, because text-only never opens an image. In the end-to-end pass, most image-only and fusion time is spent decoding and preprocessing images on the CPU with zero workers. Those times therefore depend on the loader setup more than on the network. All models need less than 1\,GiB of allocated GPU memory per training step at batch size 32, well within the 8\,GB card. The gated head adds 0.06\,ms per item to the forward pass over simple fusion and no measurable end-to-end cost. Inference time was not measured for the fixed-gate model (\TODO{n/m: not measured; run \file{scripts/a3_inference_time.py} on \texttt{gated\_fixed\_lam0.3\_seed42} if needed}).
+
+\subsection{Per-Class Results}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{\repo results/a3/figures/a3_per_class_f1.pdf}
+  \caption{Per-class test F1, mean over seeds 42--44 with $\pm1$ sd error bars, for image-only, text-only, and simple fusion. The y-axis starts at 0.6. Source: \file{results/a3/report/per_class_f1.csv}.}
+  \label{fig:a3-per-class}
+\end{figure}
+
+Figure~\ref{fig:a3-per-class} shows that most classes are near ceiling for all three models. HANDBAG, RUG, TABLE, WALL\_ART, and the three fine-jewellery classes have mean F1 of at least 0.968 for every model. The differences concentrate in five classes:
+\begin{itemize}
+  \item \textbf{SHOES and SANDAL.} Image-only F1 is 0.704 and 0.696. Text-only reaches 0.802 and 0.870, and fusion 0.830 and 0.857. Fusion is best on SHOES. Text-only is slightly ahead on SANDAL, where image-only has the largest seed spread of any cell (sd 0.048).
+  \item \textbf{BOOT.} Text-only is weakest (0.863, sd 0.039), while image-only and fusion reach 0.918. Of the 909 BOOT titles, 120 contain no class keyword and 27 contain a keyword of another class (\file{results/a3/report/title_keyword_by_class.csv}). Some titles with a boot word are still misread, such as ``\ldots Oval Heel Ankle Bootie'' (\texttt{B0714MT92W}), which text-only predicts as SHOES (Section~\ref{sec:a3-qualitative}).
+  \item \textbf{CHAIR and SOFA.} Fusion is best on both (0.937 and 0.919), with image-only and text-only between 0.896 and 0.920.
+\end{itemize}
+% src: results/a3/report/per_class_f1.csv
+
+\subsection{Confusion Matrix and Directed Confusions}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{\repo results/a3/figures/a3_confusion_simple_seed42.pdf}
+  \caption{Test confusion matrix of simple fusion, seed 42 (55 errors out of 1,063). Cells show counts, and colour shows the row-normalised rate. Source: \file{outputs/a3_fusion/concat_seed42_cuda/evaluation_best_test/predictions.csv}.}
+  \label{fig:a3-confusion}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Most frequent directed confusions (true $\to$ predicted), summed over the three seeds (3,189 test predictions per model), with per-seed counts. Source: \file{results/a3/report/directed_confusions.csv}.}
+  \label{tab:a3-confusions}
+  % src: results/a3/report/directed_confusions.csv
+  \begin{tabular}{@{}lrlrlr@{}}
+    \toprule
+    \multicolumn{2}{c}{Image-only} & \multicolumn{2}{c}{Text-only} & \multicolumn{2}{c}{Simple fusion} \\
+    \cmidrule(r){1-2}\cmidrule(lr){3-4}\cmidrule(l){5-6}
+    Pair & $n$ (42/43/44) & Pair & $n$ (42/43/44) & Pair & $n$ (42/43/44) \\
+    \midrule
+    SANDAL$\to$SHOES & 78 (19/34/25) & SHOES$\to$SANDAL & 52 (18/17/17) & SHOES$\to$SANDAL & 41 (13/12/16) \\
+    SHOES$\to$SANDAL & 75 (26/21/28) & CHAIR$\to$SOFA & 39 (14/14/11) & SHOES$\to$BOOT & 38 (9/15/14) \\
+    SHOES$\to$BOOT & 48 (19/11/18) & SHOES$\to$BOOT & 36 (10/13/13) & SANDAL$\to$SHOES & 33 (11/11/11) \\
+    CHAIR$\to$SOFA & 46 (17/15/14) & BOOT$\to$SHOES & 32 (19/5/8) & CHAIR$\to$SOFA & 28 (9/8/11) \\
+    SOFA$\to$CHAIR & 10 (2/6/2) & SOFA$\to$CHAIR & 23 (6/7/10) & SOFA$\to$CHAIR & 19 (3/9/7) \\
+    FINERING$\to$FINENECK. & 9 (3/3/3) & SANDAL$\to$SHOES & 14 (4/5/5) & BOOT$\to$SHOES & 9 (4/3/2) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The confusion matrix (Figure~\ref{fig:a3-confusion}) is close to block-diagonal. All but a few errors stay inside two families: footwear (BOOT, SANDAL, SHOES) and seating (CHAIR, SOFA). Table~\ref{tab:a3-confusions} shows that the models fail in different directions. Image-only mostly confuses SANDAL and SHOES in both directions (153 of its errors). Text-only rarely calls a sandal SHOES (14) but often calls SHOES a SANDAL (52) or BOOT, and BOOT a SHOE (32). Fusion reduces SANDAL$\to$SHOES to 33 and BOOT$\to$SHOES to 9, but SHOES$\to$BOOT stays at 38. SHOES$\to$SANDAL remains its most frequent error. Section~\ref{sec:a3-error-analysis} examines these items.

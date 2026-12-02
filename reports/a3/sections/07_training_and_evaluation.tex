@@ -1,0 +1,162 @@
+% !TeX root = ../main.tex
+\section{Training and Evaluation Protocol}
+\label{sec:training-and-evaluation}
+
+The protocol covers the 15 final runs (five model families $\times$ seeds 42, 43, 44) on the fixed split of 8,501 / 1,063 / 1,063 pairs. Settings were read from the saved run configurations, histories, and summaries.
+
+\subsection{Training Setup}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Training settings of the final runs. Source: saved \file{run_config.json} (image-only, fusion) and \file{config.yaml} (text-only) of each run; \file{results/a3/FINAL_SUMMARY.md}, section ``So sánh cách train''.}
+  \label{tab:a3-training-setup}
+  \begin{tabularx}{\linewidth}{@{}lYYY@{}}
+    \toprule
+    Setting & Image-only & Text-only & Fusion (simple, fixed gate, gated) \\
+    \midrule
+    Seeds & 42, 43, 44 & 42, 43, 44 & 42, 43, 44 \\
+    Batch size (train / eval) & 32 / 32 & 32 / 128 & 32 / 32 \\
+    Epoch cap, patience & 15, 4 & 15, 4 & 15, 4 \\
+    Head-only epochs & 2 & 2 & 2 \\
+    Loader workers & 0 & 0 & 0 \\
+    Precision & fp16 autocast & fp32 & fp16 autocast \\
+    Frozen parts during training & eval mode & train mode (dropout active) & eval mode \\
+    Shuffle generator & seeded \texttt{Generator} & global torch RNG & seeded \texttt{Generator} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The controlled comparison fixes the encoders and their initial weights, the split, the image transform, the tokenizer and maximum length, the freezing schedule, the optimizer and learning rates, the scheduler, gradient clipping, the epoch cap, the patience, and the seeds. It varies the inputs and the head. Three implementation differences remain between text-only and the other families (Table~\ref{tab:a3-training-setup}). First, text-only trains in fp32. Second, its frozen DistilBERT blocks stay in training mode, so their dropout is active. Third, it shuffles with the global RNG. The group decided not to change the text-only code after its first run (\file{results/a3/FINAL_SUMMARY.md}). These differences are confounds for the text-only versus fusion comparison (Section~\ref{sec:limitations}). The evaluation batch of 128 affects only speed.
+
+\subsection{Configuration Development}
+
+The configurations were developed in the following commits:
+\begin{itemize}
+  \item \texttt{f00f7a0}: data preparation, EDA, and proposal.
+  \item \texttt{68e9f7e}: the first image-only ResNet-50 baseline, with full fine-tuning at learning rate $10^{-4}$.
+  \item \texttt{8e93cae}: text-only, with the staged recipe and $10^{-3}$/$2\times10^{-5}$ learning rates. Its \texttt{max\_length} of 96 was set from \file{scripts/a3_token_lengths.py}, which found no title longer than 96 tokens.
+  \item \texttt{513c77c}: simple fusion, which reuses the text-only recipe for both encoders.
+  \item \texttt{0020f33}: gated fusion, the CUDA re-run of simple fusion, and seeds 43 and 44.
+  \item \texttt{3ca92a7}: the image-only matched recipe and the remaining seeds.
+\end{itemize}
+The learning rates, freezing schedule, batch size, and patience are the values planned in the proposal (\file{reports/a3/a3_proposal.md}, Section 6). They were not searched. The only search was the gated grid $\lambda\in\{0.3,1.0\}\times$ gate $\in\{\text{scalar},\text{vector}\}$ at seed 42. Its validation macro-F1 values were 0.9456 (scalar, 0.3), 0.9483 (scalar, 1.0), 0.9783 (vector, 0.3), and 0.9765 (vector, 1.0), so vector with $\lambda=0.3$ was chosen (Appendix Table~\ref{tab:a3-gate-grid}). % src: results/a3/gated/selection.json
+The fixed-gate control uses the same $\lambda$.
+
+\subsection{Experimental Design}
+\label{sec:a3-design}
+
+Table~\ref{tab:a3-design} lists each experiment with its hypothesis, the factor it changes, the factors it holds fixed, its metric, and its conclusion criterion. The design was recorded in \file{results/a3/FINAL_SUMMARY.md} (section ``Thiết kế thí nghiệm''). All experiments use the same split, select checkpoints by validation macro-F1, and read test only after the configuration is fixed.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Experimental design. ``Fixed (all)'' means the encoders and initial weights, the split, preprocessing, tokenizer and maximum length, freezing schedule, optimizer and learning rates, scheduler, clipping, epoch cap, patience, batch size, seeds 42--44, and the GPU. Source: \file{results/a3/FINAL_SUMMARY.md}.}
+  \label{tab:a3-design}
+  \begin{tabularx}{\linewidth}{@{}p{0.13\linewidth}YYp{0.15\linewidth}Y@{}}
+    \toprule
+    Experiment & Hypothesis & Changed factor & Fixed factors & Metric and conclusion criterion \\
+    \midrule
+    E1 Fusion vs.\ single modality (Sec.~\ref{sec:quantitative-results}) & Image + title gives higher macro-F1 than either alone. & Inputs (image, title, both) and the matching head. & Fixed (all). Remaining text-only differences listed above. & Test macro-F1, mean $\pm$ sd and paired $\Delta$. ``Better'' only if $\Delta>0$ at all 3 seeds. \\
+    \addlinespace
+    E2a Simple $\to$ fixed gate (Sec.~\ref{sec:a3-ablation}) & Projections + auxiliary heads help fusion. & Concatenation head replaced by projections, fixed $g=0.5$, auxiliary CE ($\lambda=0.3$). & Fixed (all). & Paired test macro-F1; useful only if $\Delta>0$ at all seeds. \\
+    \addlinespace
+    E2b Fixed $\to$ learned gate (Sec.~\ref{sec:a3-ablation}) & A learned per-item gate helps when modalities disagree. & Gate MLP added (vector gate). & Fixed (all), projections, auxiliary heads, $\lambda$. & As E2a. Gate type and $\lambda$ chosen on validation only. \\
+    \addlinespace
+    E3 Modality masking (Sec.~\ref{sec:a3-ablation}) & Both modalities contribute to simple fusion. & Input at inference: full, image zeroed, or title zeroed. & Same checkpoint, no retraining, same batch and AMP. & $\Delta$ macro-F1 and accuracy on validation and test. ``Contributes'' if masking lowers macro-F1 at all seeds on both splits. ``Relies more on X'' only if the order is the same on both splits. \\
+    \addlinespace
+    E4 Image recipe reference (Sec.~\ref{sec:quantitative-results}) & -- (reference only). & Full fine-tuning at one learning rate vs.\ the matched staged recipe. & Backbone, head, preprocessing, split. & One seed only for the old recipe, so no conclusion is drawn. \\
+    \addlinespace
+    E5 Support and conflict (Sec.~\ref{sec:a3-qualitative}) & Fusion picks the right modality when they disagree. & -- (post-hoc analysis of saved predictions). & Seed-42 checkpoints. & Counts of fixes and breaks; not used for selection. \\
+    \addlinespace
+    E6 pHash grey zone (Sec.~\ref{sec:limitations}) & Near-duplicate test images inflate scores. & Test set with or without the 116 grey-zone items. & Saved predictions. & Conclusion unchanged if the model order and the ``all seeds'' results hold. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Deviations from the Proposal}
+\label{sec:a3-deviations}
+
+Table~\ref{tab:a3-deviations} lists where the runs differ from the approved plan. The report describes what was run.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Differences between the proposal (\file{reports/a3/a3_proposal.md}) and the saved run configurations.}
+  \label{tab:a3-deviations}
+  \begin{tabularx}{\linewidth}{@{}lYY@{}}
+    \toprule
+    Item & Proposal & Runs \\
+    \midrule
+    Image encoder & ResNet-18, \texttt{IMAGENET1K\_V1}, 512-d & ResNet-50, \texttt{IMAGENET1K\_V2}, 2048-d \\
+    Epoch cap & 20 & 15 \\
+    Train augmentation & mild colour jitter & horizontal flip and \texttt{RandomAffine}, no colour jitter \\
+    Title tensor & padded to $[B,96]$ & padded to the longest title in the batch \\
+    Gate input & projected vectors & projected vectors plus detached auxiliary confidences \\
+    Fusion loss & no auxiliary loss in the main comparison & gated and fixed-gate models add auxiliary CE ($\lambda=0.3$); simple fusion has none \\
+    Masking ablation & on the improved (gated) model & on simple fusion \\
+    Compute & one CUDA GPU with $\ge16$\,GB & RTX 4060 Laptop GPU, 8\,GB \\
+    Python & 3.12+ & 3.10.21 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Hardware and Software}
+
+All 15 final runs trained on an NVIDIA GeForce RTX 4060 Laptop GPU (8\,GB) with Python 3.10.21 in the conda environment \texttt{co3133}. Image-only and fusion runs record torch \texttt{2.14.1+cu126}, torchvision \texttt{0.29.1+cu126}, and transformers 5.20.2 (fusion) in \file{run_config.json}. Text-only seeds 43 and 44 ran in the same queue and environment (\file{results/a3/final/queue.log}). The text-only seed-42 run did not record its environment. Retraining it with the same code and machine reproduced its log and weights bit for bit, which indicates the same setup. % src: results/a3/FINAL_SUMMARY.md (Môi trường); a3_refactor_data_loader.md Section 7.2
+All fusion runs record git commit \texttt{a3d4153}. It is a pre-rebase copy of \texttt{18a2832} with an identical tree, and it is not an ancestor of the current branch head. The SHA-256 values of the five fusion training sources stored in each \file{run_config.json} match the committed files at \texttt{0020f33} exactly. We checked this for \texttt{concat\_seed42\_cuda}, \texttt{gated\_vector\_lam0.3\_seed44}, and \texttt{gated\_fixed\_lam0.3\_seed44}. % verified in this session with hashlib
+DistilBERT was loaded by name without a pinned revision, and the runs did not record the resolved Hub commit (\texttt{resolved\_text\_revision} is \texttt{null}). \TODO{missing: resolved DistilBERT Hub revision for the final runs}
+
+\subsection{Checkpoint Selection and Early Stopping}
+
+Each epoch ends with a full validation pass. A strict improvement in validation macro-F1 saves \texttt{best.pt} and resets the patience counter. Training stops after four consecutive epochs without improvement or at epoch 15. Table~\ref{tab:a3-checkpoints} lists the outcome for every run.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Completed epochs, selected epoch, selected validation macro-F1, and training time. Training time is the recorded wall clock for text-only and fusion. Image-only did not save a total, so its time is the sum of the per-epoch training and validation seconds in \file{history.csv}, without checkpoint writes. Source: \file{results/a3/report/runs_test.csv}.}
+  \label{tab:a3-checkpoints}
+  % src: results/a3/report/runs_test.csv
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Model & Seed & Completed & Selected & Val macro-F1 & Train time (min) \\
+    \midrule
+    Image-only    & 42 & 9  & 5  & 0.9437 & 7.44 \\
+                  & 43 & 11 & 7  & 0.9488 & 7.40 \\
+                  & 44 & 11 & 7  & 0.9479 & 7.35 \\
+    Text-only     & 42 & 13 & 9  & 0.9686 & 2.11 \\
+                  & 43 & 15 & 11 & 0.9694 & 2.78 \\
+                  & 44 & 11 & 7  & 0.9693 & 2.00 \\
+    Simple fusion & 42 & 15 & 12 & 0.9824 & 9.38 \\
+                  & 43 & 13 & 9  & 0.9781 & 8.32 \\
+                  & 44 & 15 & 11 & 0.9814 & 8.49 \\
+    Fixed gate    & 42 & 15 & 11 & 0.9817 & 8.55 \\
+                  & 43 & 15 & 11 & 0.9832 & 12.52 \\
+                  & 44 & 15 & 11 & 0.9840 & 11.87 \\
+    Gated (vector)& 42 & 15 & 14 & 0.9783 & 8.64 \\
+                  & 43 & 15 & 11 & 0.9799 & 8.71 \\
+                  & 44 & 15 & 11 & 0.9808 & 8.63 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Early stopping ended all three image-only runs, two text-only runs, and simple-fusion seed 43 before the cap. Text-only seed 43 met the patience limit exactly at epoch 15. The fixed-gate seeds 43 and 44 took 12.5 and 11.9 minutes, against 8.5--8.7 for the other gated runs with the same number of epochs. They ran later, in a separate queue (\file{results/a3/final/runs.tsv}), with the same configuration as fixed-gate seed 42. The cause of the slowdown was not recorded, so all training times here are approximate single measurements.
+
+\subsection{Evaluation Metrics}
+
+For $N$ evaluated pairs with labels $y_i$ and predictions $\hat{y}_i$,
+\begin{equation}
+  \operatorname{Accuracy}=\frac{1}{N}\sum_{i=1}^{N}\mathbb{I}[\hat{y}_i=y_i],\qquad
+  F1_k=\frac{2TP_k}{2TP_k+FP_k+FN_k},\qquad
+  \operatorname{Macro\text{-}F1}=\frac{1}{12}\sum_{k=0}^{11}F1_k ,
+\end{equation}
+where $TP_k$, $FP_k$, and $FN_k$ count true positives, false positives, and false negatives of class $k$, and $F1_k=0$ when its denominator is zero. Macro-F1 is the primary metric and accuracy is secondary. The shared implementation (\texttt{classification\_metrics} in \file{src/a3/engine.py}) matches scikit-learn bit for bit (\file{tests/test_a3_engine.py}). The evaluation scripts export only the top-1 prediction and its softmax confidence, so top-$k$ accuracy is not reported.
+
+Multi-seed results are reported as mean $\pm$ sample standard deviation over seeds 42--44. Model pairs are compared by per-seed differences in macro-F1 points ($\Delta$, in units of 0.01 macro-F1). The pre-registered rule in \file{results/a3/FINAL_SUMMARY.md} states that ``A is better than B'' only if $\Delta>0$ at all three seeds. Three seeds can show whether the sign of a difference is consistent, but they are too few for a significance test, so none is reported. Proportions over small groups carry 95\% Wilson intervals.
+
+\subsection{Final Test and Compute Protocol}
+
+After the configurations were fixed, each \texttt{best.pt} was evaluated once on the 1,063 test pairs with batch size 32 (128 for text-only) and zero workers. The outputs are \texttt{predictions.csv} (or \texttt{test\_predictions.csv}), \texttt{metrics.json}, per-class metrics, and the confusion matrix. \file{scripts/a3_report_analysis.py} recomputes accuracy and macro-F1 from every saved prediction file and asserts equality with the saved metric files for all 15 runs.
+
+Inference time was measured by \file{scripts/a3_inference_time.py} on the seed-42 checkpoints. The end-to-end time covers one pass over the 1,063 test items, including image decoding, preprocessing, tokenization, and the forward pass, after one warm-up batch. The median of three passes is reported. The pure forward time uses one fixed batch of 32 already on the GPU. Peak GPU memory was measured afterwards by \file{scripts/a3_report_compute.py}, because no training run recorded it. The script runs 20 fine-tuning-stage AdamW steps on real training batches with each model's precision setting, then 20 test batches in evaluation mode, and records \texttt{torch.cuda.max\_memory\_allocated}.

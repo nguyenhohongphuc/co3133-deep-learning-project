@@ -1,0 +1,76 @@
+% !TeX root = ../main.tex
+\section{Overall Pipeline}
+\label{sec:overall-pipeline}
+
+Figure~\ref{fig:a3-chain} follows the stage chain recommended by the handbook for multimodal projects. Figure~\ref{fig:a3-pipeline} then maps these stages to the scripts and files of the repository.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[node distance=3mm,
+      s/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, inner sep=2.5pt, minimum height=11mm, text width=19mm},
+      arr/.style={-{Stealth[length=1.6mm]}}]
+    \node[s, fill=gray!8] (a) {Raw paired data\\ABO listing +\\main image};
+    \node[s, fill=gray!8, right=of a] (b) {Preprocessing\\Letterbox 224,\\normalise; WordPiece};
+    \node[s, fill=gray!8, right=of b] (c) {Data loader\\batch 32, shuffle,\\pad to longest};
+    \node[s, fill=blue!6, right=of c, yshift=7mm] (d1) {Image encoder\\ResNet-50 $\to$ 2048};
+    \node[s, fill=orange!10, right=of c, yshift=-7mm] (d2) {Text encoder\\DistilBERT, mean\\pool $\to$ 768};
+    \node[s, right=of $(d1)!0.5!(d2)$, xshift=21mm] (e) {Fusion\\concat + MLP, or\\gated blend};
+    \node[s, right=of e] (f) {Loss\\CE (+ $\lambda\cdot$aux CE)};
+    \node[s, right=of f] (g) {Optimization\\AdamW, cosine,\\staged unfreezing};
+    \node[s, below=6mm of g] (h) {Prediction\\argmax of\\12 logits};
+    \node[s, left=of h] (i) {Evaluation\\accuracy, macro-F1,\\per class};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+    \draw[arr] (c.east) -- (d1.west); \draw[arr] (c.east) -- (d2.west);
+    \draw[arr] (d1.east) -- (e.west); \draw[arr] (d2.east) -- (e.west);
+    \draw[arr] (e) -- (f); \draw[arr] (f) -- (g); \draw[arr] (g) -- (h); \draw[arr] (h) -- (i);
+  \end{tikzpicture}}
+  \caption{Stage chain of the multimodal models. Single-modality models use one encoder and a linear head in place of the fusion block. No post-processing is applied after the argmax.}
+  \label{fig:a3-chain}
+\end{figure}
+
+Figure~\ref{fig:a3-pipeline} shows the path from the raw archive to the reported numbers at the level of files. Training and checkpoint selection read only the train and validation manifests. The three training scripts (\file{scripts/a3_train_image.py}, \file{scripts/a3_train_text.py}, \file{scripts/a3_train_fusion.py}) never build a test loader. Test predictions come from separate evaluation scripts that load the saved \texttt{best.pt} and require an explicit \texttt{--split} argument (text and fusion) or a separate command (image). The analysis scripts then read only the saved prediction files. They do not load checkpoints or choose models.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      node distance=5mm and 6mm,
+      box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, inner sep=3pt, minimum height=8mm},
+      data/.style={box, fill=gray!8},
+      run/.style={box, fill=blue!6},
+      test/.style={box, fill=orange!10},
+      arr/.style={-{Stealth[length=2mm]}, thick}]
+    \node[data] (raw) {ABO archive\\147,702 listings};
+    \node[data, right=of raw] (prep) {\texttt{a3\_prepare\_abo.py}\\clean, group, split};
+    \node[data, right=of prep] (csv) {\texttt{train/validation/}\\\texttt{test.csv}, \texttt{labels.json}};
+    \node[run, below=9mm of raw, xshift=4mm] (tr) {\texttt{a3\_train\_\{image,text,fusion\}.py}\\train split: updates\\validation split: macro-F1 each epoch};
+    \node[run, right=of tr] (ck) {\texttt{best.pt} (max val macro-F1)\\\texttt{last.pt}, \texttt{history.csv}/\texttt{log.csv}\\\texttt{run\_config.json}/\texttt{config.yaml}};
+    \node[test, right=of ck] (ev) {\texttt{a3\_evaluate\_\{image,text,fusion\}.py}\\\texttt{--split test}, run once per\\fixed configuration};
+    \node[test, below=7mm of ev] (pred) {\texttt{predictions.csv}, \texttt{metrics.json},\\\texttt{per\_class.csv}, \texttt{confusion\_matrix.csv}};
+    \node[box, left=of pred] (an) {\texttt{a3\_modality\_analysis.py}, \texttt{a3\_ablation\_mask.py},\\\texttt{a3\_final\_summary.py}, \texttt{a3\_report\_analysis.py}};
+    \draw[arr] (raw) -- (prep);
+    \draw[arr] (prep) -- (csv);
+    \draw[arr] (csv.south) |- ($(tr.north)+(0,3mm)$) -- (tr.north);
+    \draw[arr] (tr) -- (ck);
+    \draw[arr] (ck) -- (ev);
+    \draw[arr] (ev) -- (pred);
+    \draw[arr] (pred) -- (an);
+    \draw[arr, dashed] (ck.south) -- node[left, font=\tiny, align=right] {masking ablation\\(val and test)} (ck.south |- an.north);
+  \end{tikzpicture}
+  \caption{Data and evaluation pipeline. Blue: training and validation-based selection. Orange: the separate test evaluation of the selected checkpoint. Grey: data preparation. The analysis step reads saved predictions; the masking ablation reloads \texttt{best.pt} without retraining.}
+  \label{fig:a3-pipeline}
+\end{figure}
+
+\subsection{Separation of Validation and Test}
+
+We checked the code for test use during development. The training loops in all three scripts evaluate only the validation loader. A checkpoint is saved when validation macro-F1 strictly improves, and early stopping counts epochs without such an improvement. The gated-fusion settings (gate type and auxiliary weight $\lambda$) were chosen from a seed-42 grid by validation macro-F1 alone (\file{results/a3/gated/selection.json}, rule ``max val macro-F1 on the seed-42 grid; test not used''). Test was evaluated only after this choice.
+
+Two departures from a strict single test evaluation are reported for transparency:
+\begin{itemize}
+  \item The original text-only script (commit \texttt{8e93cae}) evaluated test once at the end of training, after selecting \texttt{best.pt} on validation. The selection did not use test. The refactored script (commit \texttt{3c050c3}) separates training and testing, and retraining seed 42 with it reproduced the original log, weights, and test scores bit for bit (\file{reports/a3/a3_refactor_data_loader.md}, Section 7.2).
+  \item Draft results from milestone M2 (image-only with full fine-tuning, text-only and simple fusion at seed 42) included test scores before the final protocol was fixed. The image-only ``matched'' recipe (Section~\ref{sec:models}) was introduced afterwards. Its stated purpose is to give the image branch the same training recipe as fusion (\file{configs/a3_image_only_matched.yaml}), not to raise its score. Its settings were copied from the fusion configuration, not tuned. The earlier image-only run is reported only as a reference.
+\end{itemize}
+
+\subsection{Saved Artefacts per Run}
+
+Each fusion run directory (\file{outputs/a3_fusion/<run>/}) holds \file{best.pt}, \file{last.pt}, \file{history.csv}, \file{best_validation_metrics.json}, \file{training_summary.json}, the tokenizer files, \file{requirements.lock.txt}, and \file{run_config.json}. The run configuration records the resolved configuration, split fingerprint, git commit, package versions, device, parameter count, and SHA-256 of the training sources. Image-only runs (\file{outputs/a3_image_matched_seed*/}) store \texttt{history.csv} and \texttt{run\_config.json}, and their test outputs are \texttt{test\_predictions.csv} and \texttt{test\_metrics.json}. Text-only runs store \texttt{config.yaml}, \texttt{log.csv}, and \texttt{training\_summary.json}, with test outputs under \texttt{evaluation\_best\_test/}. Checkpoints (\texttt{*.pt}) are not committed to git.

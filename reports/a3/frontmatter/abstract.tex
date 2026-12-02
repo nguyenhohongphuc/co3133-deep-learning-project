@@ -1,0 +1,12 @@
+% !TeX root = ../main.tex
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+% src: results/a3/data/cleaning_report.md; results/a3/eda/a3_eda_summary.json; results/a3/report/main_table.csv;
+%      results/a3/report/report_stats.json (paired); results/a3/report/compute.json; results/a3/inference_time/inference_time.json;
+%      results/a3/report/directed_confusions.csv; results/a3/analysis_matched_seed42/items.csv
+We classify Amazon Berkeley Objects (ABO) catalog listings into 12 native product types from the main product image and the English-locale title. From 147,702 listing records we keep 10,627 image--title pairs and split them into 8,501 training, 1,063 validation, and 1,063 test pairs. The split keeps groups linked by shared image IDs, identical decoded pixels, identical normalized titles, shared brand/model identifiers, or perceptual-hash distance of at most 4 bits in the same partition. We compare an image-only ResNet-50, a text-only DistilBERT, and three fusion heads on the same two encoders: concatenation (simple fusion), a fixed 0.5 blend with auxiliary heads, and a learned vector gate. All models use the same staged fine-tuning recipe and seeds 42--44. Checkpoints are selected by validation macro-F1.
+
+Over three seeds, simple fusion reaches $0.9493\pm0.0047$ test macro-F1, compared with $0.9401\pm0.0044$ for text-only and $0.9190\pm0.0023$ for image-only. The paired gain of fusion over the best single modality (text) is $+0.91\pm0.87$ macro-F1 points. It is positive at every seed but ranges from $+0.25$ to $+1.90$ points. The learned gate does not improve on concatenation ($-0.31\pm0.70$ points). Fusion has 90.6\,M parameters, against 66.4\,M for text-only. Its measured forward pass takes 1.31\,ms per item, against 0.47\,ms, and its end-to-end pass 3.66\,ms against 0.48\,ms, because it must decode images. Footwear remains the main failure. SHOES is predicted as SANDAL 41 times over three seeds. In two test listings labelled SHOES, a wedge sandal and a block-heel sandal (\texttt{B07L95D8VZ}, \texttt{B07L3M4GBN}), all three models predict SANDAL.
+
+\textbf{Keywords.} Multimodal classification, Amazon Berkeley Objects, feature-level fusion, gated fusion, ResNet-50, DistilBERT, error analysis.

@@ -1,0 +1,62 @@
+% !TeX root = ../main.tex
+\section{Ablation Study}
+\label{sec:a3-ablation}
+
+\subsection{Controlled Factor and Hypothesis}
+
+The controlled factor is whether the fusion weight $g$ is learned. We compare the gated model with the fixed-gate control. The two share the ResNet-50 and DistilBERT encoders and their initial weights, the freezing schedule, the two 256-dimensional projections, the auxiliary heads with $\lambda=0.3$, the classifier, AdamW with the same learning rates, the batch size, epoch cap, patience, split, preprocessing, AMP setting, and the seeds 42--44. The only difference is the gate. In the gated model, a 49,600-parameter MLP computes a 256-dimensional $g$ for each item from the projections and the auxiliary confidences. In the control, $g=0.5$ for every item and every dimension. We expected the learned gate to raise macro-F1, because Section~\ref{sec:a3-qualitative} shows items where one modality is confidently right and the other confidently wrong. The decision rule fixed before testing (\file{results/a3/FINAL_SUMMARY.md}, E2) counts a step as useful only if $\Delta>0$ at all three seeds. The gate type and $\lambda$ were chosen on validation at seed 42 (Section~\ref{sec:training-and-evaluation}).
+
+A second, less controlled step separates the fixed-gate head from simple fusion. It changes three things at once: concatenation is replaced by two projections and a fixed blend, two auxiliary heads are added, and the auxiliary loss is added. This step is reported in the same table, but its effect cannot be attributed to any single one of these changes.
+
+\subsection{Paired Results}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Paired test macro-F1 for the fusion heads, by seed. $\Delta$ in macro-F1 points. Source: \file{results/a3/report/runs_test.csv}, \file{results/a3/report/report_stats.json}.}
+  \label{tab:a3-ablation}
+  % src: results/a3/report/runs_test.csv; report_stats.json paired
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{Test macro-F1} & \multicolumn{2}{c}{$\Delta$ (points)} & Val macro-F1 \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-6}
+    Seed & Simple & Fixed gate & Gated & Fixed $-$ Simple & Gated $-$ Fixed & Gated $-$ Fixed \\
+    \midrule
+    42 & 0.9547 & 0.9445 & 0.9436 & $-1.02$ & $-0.09$ & $-0.34$ \\
+    43 & 0.9468 & 0.9490 & 0.9459 & $+0.22$ & $-0.31$ & $-0.33$ \\
+    44 & 0.9463 & 0.9517 & 0.9488 & $+0.54$ & $-0.29$ & $-0.32$ \\
+    \midrule
+    Mean $\pm$ sd & $0.9493\pm0.0047$ & $0.9484\pm0.0036$ & $0.9461\pm0.0026$ & $-0.09\pm0.82$ & $-0.23\pm0.12$ & $-0.33$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% val deltas: gated vs fixed selected val macro-F1 from runs_test.csv: 0.9783-0.9817, 0.9799-0.9832, 0.9808-0.9840
+
+Table~\ref{tab:a3-ablation} gives the paired results. The learned gate is slightly worse than the fixed blend at every seed, on both test ($-0.23\pm0.12$ points) and validation (about $-0.33$ points). The test differences are small. They are smaller than the seed range of either model (0.72 points for the fixed gate, 0.52 for the gated model), so we read the result as ``no gain from learning $g$'' and not as a reliable loss. The hypothesis is not supported on this data. The gate analysis in Section~\ref{sec:comparison} offers a reason: the learned $g$ varies little between items (sd 0.052) and does not separate the items where the modalities disagree.
+
+The fixed-gate head versus simple fusion changes sign across seeds ($-1.02$, $+0.22$, $+0.54$), and its standard deviation (0.82) exceeds its mean ($-0.09$). Projections plus auxiliary heads neither help nor hurt measurably. The fixed-gate model has the highest mean validation macro-F1 of all models (0.9830) but not the highest test macro-F1. This is another sign that differences of a few tenths of a point on 1,063 items are within selection noise.
+
+\subsection{Supplementary Inference Ablation: Masking One Modality}
+
+\file{scripts/a3_ablation_mask.py} reloads each simple-fusion \texttt{best.pt} (seeds 42--44) and replaces one modality's pooled vector with zeros before the head, without retraining. The full configuration reproduces the saved scores exactly at all three seeds (\file{results/a3/ablation_cuda/seed*/README.md}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Change in macro-F1 and accuracy (points) when one modality is masked at inference, mean $\pm$ sd over seeds 42--44. Source: \file{results/a3/ablation_cuda/seed42/ablation_table.csv} and the seed-43 and seed-44 equivalents, summarised in \file{results/a3/FINAL_SUMMARY.md}.}
+  \label{tab:a3-mask}
+  % src: results/a3/FINAL_SUMMARY.md (Ablation che modality ... 3 seed)
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{$\Delta$ macro-F1} & \multicolumn{2}{c}{$\Delta$ accuracy} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    Split & image masked & title masked & image masked & title masked \\
+    \midrule
+    Validation & $-9.57\pm0.23$ & $-6.64\pm0.65$ & $-9.38\pm0.33$ & $-7.06\pm0.66$ \\
+    Test       & $-6.55\pm0.62$ & $-7.16\pm0.96$ & $-6.87\pm0.52$ & $-7.46\pm1.09$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In Table~\ref{tab:a3-mask}, masking either modality lowers macro-F1 by at least 5.9 points at every seed on both splits, so the fusion head relies on both inputs. Which mask hurts more depends on the split: masking the image hurts more on validation (3 of 3 seeds), and masking the title hurts more on test (3 of 3 seeds). By the pre-stated criterion (same order on both splits), we cannot say that fusion relies more on one modality. Zero vectors were never seen during training, so these numbers measure the head's response to an out-of-distribution input. They do not measure the performance a model trained for a missing modality would reach. No test item lacks a modality (Section~\ref{sec:data-preparation}).

@@ -1,0 +1,4 @@
+seed,image_right_text_wrong,text_right_image_wrong,fusion_fixes_given_image_right_text_wrong,fusion_fixes_given_text_right_image_wrong,both_right_fusion_wrong,both_wrong_fusion_right,all_wrong,disagree,fusion_right_on_disagree,fusion_vs_text_fixed,fusion_vs_text_broken,fusion_vs_image_fixed,fusion_vs_image_broken,oracle_either_right
+42,42,57,35,52,10,5,33,100,88,40,15,57,17,1025
+43,29,59,17,44,5,7,33,89,61,24,20,51,17,1023
+44,35,57,22,48,9,4,35,93,70,26,18,52,22,1024

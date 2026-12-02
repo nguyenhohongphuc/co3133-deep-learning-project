@@ -1,0 +1,79 @@
+% !TeX root = ../main.tex
+\clearpage
+\section{Qualitative Results}
+\label{sec:a3-qualitative}
+
+The examples come from the seed-42 test predictions of the three main models: image-only, text-only, and simple fusion. They were joined by \texttt{item\_id} in \file{results/a3/analysis_matched_seed42/items.csv}. Each panel shows the main image, the title, and each model's prediction with its top-1 softmax confidence. Selection rules are fixed in \file{scripts/a3_report_analysis.py}. ``Correct'' takes, for each class, the most confident item on which all three models are right, and shows four of these classes. ``Low-confidence correct'' takes the four correct fusion predictions with the lowest confidence. The other panels take the most confident item of each group, one per distinct image. The prediction files export only the top-1 probability, so we rank by confidence instead of by top-1 minus top-2 margin.
+
+\subsection{Correct and Low-Confidence Correct Predictions}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{\repo results/a3/figures/a3_examples_correct.pdf}
+  \caption{Top row: confident correct predictions (\texttt{B0000BVF1T} FINEEARRING, \texttt{B001DMWZZC} TABLE, \texttt{B06XPF6V5G} HANDBAG, \texttt{B073NZPN2W} WALL\_ART). Bottom row: the four lowest-confidence correct fusion predictions (0.561--0.608). Simple fusion, seed 42, test.}
+  \label{fig:a3-examples-correct}
+\end{figure}
+
+In the confident cases, the photograph and the title name the same product: a stud earring with ``Diamond Stud Earrings'', a handbag with ``Top Handle Satchel Bag''. All three models give a probability close to 1.00. The low-confidence correct cases are all seating or footwear (Figure~\ref{fig:a3-examples-correct}). \texttt{B000HBYM0Q} is a CHAIR whose title says ``2-Seater Bench with Cushion''. The image model predicts SOFA (0.74), the text model CHAIR (0.92), and fusion chooses CHAIR with only 0.561. \texttt{B07KR8JW51} and \texttt{B07KR2XH26} are fabric swatches (``Beige Swatch, Ravenna Home'') listed under CHAIR and SOFA. Neither the swatch photograph nor the title identifies the furniture type, and fusion is close to a coin flip between the two. \texttt{B074K4N5SW} is a lace-up bootie that text-only calls SHOES (0.80) and image-only calls BOOT (0.96). Fusion follows the image with 0.608. In all four cases the low confidence reflects real ambiguity in the catalog item.
+
+\subsection{Where the Modalities Disagree}
+
+Table~\ref{tab:a3-agreement} counts how fusion resolves cases where the image and text models disagree. ``Fixes'' means fusion is right where a single-modality model is wrong, and ``breaks'' means the reverse.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Agreement patterns of image-only, text-only, and simple fusion on the 1,063 test items, by seed. Source: \file{results/a3/report/agreement_by_seed.csv}.}
+  \label{tab:a3-agreement}
+  % src: results/a3/report/agreement_by_seed.csv
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Count & Seed 42 & Seed 43 & Seed 44 \\
+    \midrule
+    Image and text predictions differ & 100 & 89 & 93 \\
+    \quad fusion correct on these items & 88 & 61 & 70 \\
+    Image right, text wrong & 42 & 29 & 35 \\
+    \quad fusion right (fusion follows the image) & 35 & 17 & 22 \\
+    Text right, image wrong & 57 & 59 & 57 \\
+    \quad fusion right (fusion follows the text) & 52 & 44 & 48 \\
+    Both right, fusion wrong & 10 & 5 & 9 \\
+    Both wrong, fusion right & 5 & 7 & 4 \\
+    All three wrong & 33 & 33 & 35 \\
+    \midrule
+    Fusion vs.\ text-only: fixed / broken & 40 / 15 & 24 / 20 & 26 / 18 \\
+    Fusion vs.\ image-only: fixed / broken & 57 / 17 & 51 / 17 & 52 / 22 \\
+    At least one single model right (``oracle'') & 1,025 & 1,023 & 1,024 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+When exactly one modality is right, fusion picks the right one in 87 of 99 cases at seed 42, 61 of 88 at seed 43, and 70 of 92 at seed 44. % 35+52=87 of 42+57=99; 17+44=61 of 29+59=88; 22+48=70 of 35+57=92
+It follows the text more reliably than the image: when only the text model is right, fusion agrees in 75--91\% of cases (52/57, 44/59, 48/57), and when only the image model is right, in 59--83\% (35/42, 17/29, 22/35). The text side is ahead at every seed. Against text-only, fusion's net gain is $+25$, $+4$, and $+8$ items, which explains the uneven paired macro-F1 gain in Table~\ref{tab:a3-paired}. The ``oracle'' that is right whenever either single model is right would reach 0.9643 accuracy at seed 42, against 0.9483 for fusion. % 1025/1063
+Fusion therefore recovers part, but not all, of the complementary information.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{\repo results/a3/figures/a3_examples_disagreement.pdf}
+  \caption{One example per disagreement direction (simple fusion, seed 42, test): the text rescues a wrong image prediction (\texttt{B07Z9LTGWR}), the image rescues a wrong text prediction (\texttt{B07HGJYGMT}), fusion breaks a correct image prediction (\texttt{B0714MT92W}), and fusion breaks a correct text prediction (\texttt{B0047BHLDC}).}
+  \label{fig:a3-examples-disagree}
+\end{figure}
+
+Figure~\ref{fig:a3-examples-disagree} shows one item in each direction:
+\begin{itemize}
+  \item \texttt{B07Z9LTGWR}: the photograph shows a closed espadrille slip-on, which the image model calls SHOES (1.00). The title contains ``Wedge Sandal'', and both the text model and fusion predict SANDAL.
+  \item \texttt{B07HGJYGMT}: an ``AmazonBasics School Activity Table''. The text model is unsure and predicts SHOES (0.50). The image is unambiguous, and fusion predicts TABLE.
+  \item \texttt{B0714MT92W}: an ankle bootie labelled BOOT. The image model is right (0.93), the text model predicts SHOES (0.96), and fusion follows the text with confidence 1.00.
+  \item \texttt{B0047BHLDC}: a thin station necklace on a white background. The image model predicts FINEEARRING (0.95), the title says ``Station Necklace'' and the text model is right (0.98), but fusion follows the image (0.81).
+\end{itemize}
+The last two cases show that fusion can override a correct, confident modality. The concatenation head has no explicit mechanism to weight one modality per item, and the learned gate of Section~\ref{sec:a3-ablation} did not fix this on average.
+
+\subsection{Failure Cases}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{\repo results/a3/figures/a3_examples_failures.pdf}
+  \caption{Fusion failures (simple fusion, seed 42, test). Left two: all three models are wrong and agree on the same class (\texttt{B07L95D8VZ}, \texttt{B07L3M4GBN}, both labelled SHOES). Right two: both single-modality models are right but fusion is wrong (\texttt{B07WJWLK2B}, \texttt{B07JBKS7MM}, both labelled SANDAL).}
+  \label{fig:a3-examples-fail}
+\end{figure}
+
+The left panels of Figure~\ref{fig:a3-examples-fail} show the persistent failure named in the abstract. A wedge sandal and a block-heel sandal, both with ``Sandal'' in the title, carry the native SHOES label, and all three models predict SANDAL. Such errors reflect label breadth: the source catalog uses SHOES for some sandal-like products. Both items are among the EDA's label-review candidates (\texttt{shoes\_title\_mentions\_sandal}). A model can only learn such a convention from the label distribution, since neither the image nor the title signals it. The right panels show the ten-item seed-42 group where both single models are right and fusion is wrong. Both are open-toe or slingback sandals labelled SANDAL, and fusion predicts SHOES with confidence 1.00. These are the clearest cases where the fused head learned a footwear boundary that differs from both encoders.

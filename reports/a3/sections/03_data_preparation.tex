@@ -1,0 +1,77 @@
+% !TeX root = ../main.tex
+\section{Data Preparation}
+\label{sec:data-preparation}
+
+\subsection{Cleaning and Deduplication}
+
+\file{scripts/a3_prepare_abo.py} builds the subset in a fixed order. Titles are HTML-decoded, Unicode-NFKC normalised, and whitespace-collapsed. Natural product names stay in the text. Records without an English-locale title or a main image ID are dropped. Images must decode and have a short side of at least 32 pixels. Exact duplicate image/title/label pairs are removed, and identical decoded images that carry conflicting product types are excluded. Every excluded record is listed in \file{data/processed/abo/excluded.csv} with its reason and its source file and line. % src: results/a3/data/cleaning_report.md
+Table~\ref{tab:a3-funnel} gives the counts. On the full archive the exclusion reasons include 24,968 records without an English title, 1 with an empty or invalid title, and 460 without a main image ID. No record failed decoding or the minimum-size check. % src: results/a3/FINAL_SUMMARY.md (missing-modality section), from excluded.csv
+
+\subsection{Pair Alignment}
+
+The image and the title of a pair come from the same listing record. The title is the record's \texttt{item\_name} with a language tag starting with \texttt{en\_} (\texttt{en\_US} is preferred when several exist), and the image is the file that the ABO image index lists for the record's \texttt{main\_image\_id}. The pairing key is therefore (\texttt{item\_id}, \texttt{main\_image\_id}). No pair joins data from two independent sources. For all 10,627 selected pairs, the EDA re-read the source archive at the stored file and line and confirmed the item ID, image ID, product type, title, and locale (Section~\ref{sec:dataset-description}). At training time the loader joins nothing. Each manifest row already holds both modalities, and every prediction file is keyed by \texttt{item\_id}.
+
+\subsection{Leakage Control and Grouped Split}
+
+The split unit is a connected group, not an item. Two items join the same group (transitively) if they share any of the following:
+\begin{enumerate}
+  \item the main-image ID,
+  \item the SHA-256 of the decoded pixels,
+  \item the identical case-normalised title,
+  \item the same brand and model number (model numbers of at least five characters, excluding values such as ``default''),
+  \item a perceptual hash (pHash) within Hamming distance 4.
+\end{enumerate}
+Links are computed on the clean 12-type pool before subset selection, so paths through unselected records also count. Groups are then assigned whole to an approximately 80/10/10 split with seed 42. The assignment is class-aware but not strictly stratified. Groups are shuffled with the seed and visited from largest to smallest, and each group goes to the split where it least increases the squared deviation from the per-class 80/10/10 targets (\texttt{assign\_splits} in \file{scripts/a3_prepare_abo.py}). The resulting class proportions are almost identical across splits (Figure~\ref{fig:a3-class-dist}). The subset has 5,286 groups: 4,181 in train, 550 in validation, and 555 in test. The largest group has 1,211 pairs (11.40\% of the subset), mostly visually similar footwear. % src: results/a3/data/cleaning_report.md; results/a3/leakage/leakage.json; a3_eda_summary.json groups
+
+\file{scripts/a3_data_checks.py} recomputes cross-split overlaps on the saved CSVs. Item IDs, group IDs, image IDs, image paths, file and pixel SHA-256 values, pHash values, and normalised titles all have zero overlap between every pair of splits. The shared loader \file{src/a3/data.py} repeats these checks each time a split is loaded. It also verifies the fixed row counts, the 12-label map in \file{data/processed/abo/labels.json}, and image existence. % src: results/a3/leakage/leakage.md; reports/a3/a3_refactor_data_loader.md Section 4
+Repeated image IDs are allowed within one split (1,455 rows in train, 229 in validation, 204 in test), because they belong to the same group. % src: a3_refactor_data_loader.md Section 4
+
+Grouping at 4 bits leaves a grey zone of near-identical images. The smallest pHash distance across splits is 6 bits. The test split has 354 train--test image pairs within 6 bits, and 116 test items (10.9\%) have at least one training image within 6 bits. For 87.1\% of these items, the nearest training image belongs to the same class. Visual inspection found mostly different products photographed in the same studio style, plus some colour variants of one design (\file{results/a3/leakage/pairs.png}). % src: results/a3/leakage/leakage.md
+Section~\ref{sec:a3-hypothesis-checks} (H4) and Section~\ref{sec:limitations} examine their effect.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Fixed split of the experiment subset. Cleaning was applied before splitting, so no rows were removed per split. Source: \file{results/a3/data/cleaning_report.md}, \file{results/a3/leakage/leakage.json}.}
+  \label{tab:a3-split}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    & Train & Validation & Test & Total \\
+    \midrule
+    Pairs & 8,501 & 1,063 & 1,063 & 10,627 \\
+    Groups & 4,181 & 550 & 555 & 5,286 \\
+    Smallest class (WALL\_ART) & 478 & 60 & 60 & 598 \\
+    Largest classes (CHAIR, SHOES) & 1,000 & 125 & 125 & 1,250 \\
+    Items within 6 pHash bits of a training image & -- & 143 & 116 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:a3-split} summarises the split. The manifests are \file{data/processed/abo/train.csv}, \file{validation.csv}, and \file{test.csv}. Their SHA-256 values are in \file{results/a3/eda/a3_eda_summary.json}; the train manifest hash begins with \texttt{1d29006f} and the full selected-pairs manifest hash with \texttt{dc5c98e0}. All models read these exact files through \texttt{load\_split}, and the fusion runs store the split fingerprint in \file{run_config.json}.
+
+\subsection{Image Transform}
+
+All three model families use the same function, \texttt{image\_transform} in \file{src/a3/data.py}. An image is converted to RGB and resized so that its longer side is 224 pixels with the aspect ratio preserved. It is then padded with white to $224\times224$ (\texttt{Letterbox}). Training adds a horizontal flip with probability 0.5 and a mild \texttt{RandomAffine} (rotation $\pm5^\circ$, translation 3\%, scale 0.95--1.05, white fill). Tensors are normalised with the ImageNet mean and standard deviation. A refactor check confirmed that the shared loader reproduces the original image-only and fusion tensors exactly (digest \texttt{9255b209\ldots}, \file{reports/a3/a3_refactor_data_loader.md}).
+
+\subsection{Text Preprocessing and Tokenization}
+
+Only the title is used as text. Bullet points, brand, and other metadata fields are not passed to any model. The title is lower-cased and tokenized by the \texttt{distilbert/distilbert-base-uncased} WordPiece tokenizer, which adds \texttt{[CLS]} and \texttt{[SEP]}, with truncation at 96 tokens. \texttt{TextCollator} pads each batch to its longest title, not to a fixed 96, and returns the attention mask. Since no title exceeds 72 tokens, truncation never applies. % src: src/a3/data.py TextCollator; configs/a3_*.yaml max_length; results/a3/tables/a3_token_lengths.csv
+
+\subsection{Batching and Tensor Shapes}
+
+A batch is a dictionary built by \texttt{ABODataset} and \texttt{TextCollator}. Training batches hold 32 pairs, and the training loader reshuffles every epoch with a seeded generator for image-only and fusion and the global PyTorch generator for text-only. Evaluation batches are not shuffled. For a batch of size $B$ whose longest title has $L$ tokens ($L\le72$ on this data), the tensors are
+\[
+  \texttt{images}\in\mathbb{R}^{B\times3\times224\times224},\quad
+  \texttt{input\_ids},\ \texttt{attention\_mask}\in\mathbb{Z}^{B\times L},\quad
+  \texttt{labels}\in\{0,\ldots,11\}^{B},
+\]
+plus the list of \texttt{item\_id} strings used to join predictions across models. The text-only loader does not open image files.
+
+Figure~\ref{fig:a3-example-batch} shows the first training batch of the fusion loader at seed 42, after augmentation and normalisation (de-normalised for display). Its tensors are \texttt{images} $[32,3,224,224]$ (float32, values $-2.12$ to $2.64$ after normalisation), and \texttt{input\_ids} and \texttt{attention\_mask} $[32,38]$ (int64), because the longest title in the batch has 38 tokens. \texttt{labels} is $[32]$ (int64). For example, ``10k Rose Gold Diamond Ring, Size 5.5'' becomes the 13 tokens \texttt{[CLS] 10 \#\#k rose gold diamond ring , size 5 . 5 [SEP]}. The batch also contains the item \texttt{B00NFSDYZW}, titled ``Rose Gold Plated Sterling Silver Halo Pendant Necklace'' but labelled FINERING, an instance of the label noise discussed in Section~\ref{sec:dataset-description}. % src: results/a3/report/example_batch.json
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth]{\repo results/a3/figures/a3_example_batch.pdf}
+  \caption{First 8 pairs of the first training batch (fusion loader, seed 42, training augmentation) with label, token count, and title. Generated by \file{scripts/a3_report_batch.py}, with shapes and token IDs in \file{results/a3/report/example_batch.json}.}
+  \label{fig:a3-example-batch}
+\end{figure}

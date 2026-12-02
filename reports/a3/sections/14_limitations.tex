@@ -1,0 +1,14 @@
+% !TeX root = ../main.tex
+\section{Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{Three seeds, no significance test.} Three seeds can show a consistent sign but cannot measure the size of a difference reliably. The fusion gain over text-only ($+0.91\pm0.87$ points) is of the same order as the seed range of a single model (up to 0.87 points).
+  \item \textbf{Residual recipe differences.} Text-only trains in fp32, keeps dropout active in its frozen blocks, and shuffles with the global RNG. Its head is a single linear layer, while fusion uses a 256-unit hidden layer. The image-only and fusion heads also differ. These differences confound the fusion versus single-modality comparison (\file{results/a3/FINAL_SUMMARY.md}).
+  \item \textbf{Native, broad labels.} The catalog tags are kept as given. SHOES includes sandal-like and boot-like products, and CHAIR and SOFA include cushions and swatches. At seed 42, 15 of the 55 fusion errors are EDA-flagged label-review candidates, and 33 errors are shared by all three models. The reported scores therefore partly measure agreement with the catalog's conventions.
+  \item \textbf{Near-duplicate grey zone.} About 11\% of test items (116) have a training image within 6 pHash bits, outside the 4-bit grouping threshold. Removing them changes mean macro-F1 by at most $-0.18$ points, and the model ranking and the ``better at all seeds'' results stay the same (\file{results/a3/FINAL_SUMMARY.md}, leakage section). Image-based accuracy is slightly higher on these items (H4, unresolved).
+  \item \textbf{Text field.} Only the title is used. Bullet points, brand, and other ABO metadata were not tested, so the conclusions concern image versus title.
+  \item \textbf{No missing-modality training.} Every pair has both modalities. The masking ablation feeds zero vectors that the head never saw during training. It is not an estimate of performance with a missing image or title.
+  \item \textbf{Single-measurement compute.} Training times come from one run per seed, and two fixed-gate runs were about 40\% slower without a recorded cause. Peak memory was measured after the fact with the same code and settings, not logged during the final runs. Inference time was measured on seed-42 checkpoints only, with zero loader workers.
+  \item \textbf{Subset and environment.} Results cover 12 product types, a 1,250-per-class cap, and English-locale titles. The DistilBERT Hub revision was not pinned. The text-only seed-42 run did not record its environment, and its test logits (\file{results/a3/text_only_seed42/text_logits_test.npy}) are ignored by git, so its predictions must be regenerated from its \texttt{best.pt}.
+\end{itemize}

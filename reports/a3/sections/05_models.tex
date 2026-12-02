@@ -1,0 +1,145 @@
+% !TeX root = ../main.tex
+\section{Models}
+\label{sec:models}
+
+All models build on two pretrained encoders, defined once in \file{src/a3/models/} and shared by every family:
+\begin{itemize}
+  \item \textbf{Image encoder} $E_{\mathrm{img}}$: Torchvision ResNet-50 with \texttt{IMAGENET1K\_V2} weights and the ImageNet classifier removed. Global average pooling gives $h^{\mathrm{img}}\in\mathbb{R}^{2048}$.
+  \item \textbf{Text encoder} $E_{\mathrm{txt}}$: \texttt{distilbert/distilbert-base-uncased} (6 Transformer blocks, hidden size 768). The title representation is the attention-masked mean of the last hidden states, including the \texttt{[CLS]} and \texttt{[SEP]} positions:
+  \begin{equation}
+    h^{\mathrm{txt}}=\frac{\sum_{i=1}^{L} m_i\,H_i}{\max\!\left(\sum_{i=1}^{L} m_i,\ 10^{-6}\right)}\in\mathbb{R}^{768},
+    \qquad H=\mathrm{DistilBERT}(x^{\mathrm{txt}},m)\in\mathbb{R}^{L\times768}.
+  \end{equation}
+\end{itemize}
+The planned encoder in the proposal was ResNet-18 (512-dimensional output). The implemented and reported models use ResNet-50 (Section~\ref{sec:a3-deviations}).
+
+\subsection{Image-Only Model}
+
+The head is \texttt{Dropout(0.2)} followed by \texttt{Linear(2048, 12)}: $z=W\,\mathrm{Dropout}(h^{\mathrm{img}})+b$ (\file{src/a3/models/image_only.py}). The reported image-only model uses the ``matched'' recipe of \file{configs/a3_image_only_matched.yaml}. For two epochs only the head is trained. From epoch 3, ResNet stage \texttt{layer4} is also trained, while \texttt{conv1}--\texttt{layer3} stay frozen with their BatchNorm layers in evaluation mode. An earlier image-only run fine-tuned the whole ResNet-50 from epoch 1 with a single learning rate of $10^{-4}$ (\file{configs/a3_image_only.yaml}, seed 42 only). It is kept as a reference.
+
+\subsection{Text-Only Model}
+
+The head is \texttt{Dropout(0.1)} followed by \texttt{Linear(768, 12)} on $h^{\mathrm{txt}}$ (\file{src/a3/models/text_only.py}). DistilBERT is frozen for two epochs. From epoch 3 its last two Transformer blocks are trained. The embeddings and the first four blocks stay frozen.
+
+\subsection{Simple Fusion (Concatenation)}
+
+Simple fusion concatenates the two pooled vectors and applies a two-layer head (\texttt{FusionClassifier} in \file{src/a3/models/fusion.py}):
+\begin{equation}
+  u=\left[h^{\mathrm{img}};\,h^{\mathrm{txt}}\right]\in\mathbb{R}^{2816},\qquad
+  z=W_2\,\mathrm{Dropout}_{0.2}\!\big(\mathrm{GELU}(W_1u+b_1)\big)+b_2,
+\end{equation}
+with $W_1\in\mathbb{R}^{256\times2816}$ and $W_2\in\mathbb{R}^{12\times256}$ (Figure~\ref{fig:a3-fusion-shapes}). Fine-tuning follows the two encoders: two head-only epochs, then \texttt{layer4} and the last two DistilBERT blocks. Frozen parts stay in evaluation mode, so their BatchNorm statistics and dropout do not change.
+
+\subsection{Gated Fusion and the Fixed-Gate Control}
+
+\texttt{GatedFusionClassifier} replaces the concatenation head. It keeps the encoders, freezing schedule, and optimizer. Each modality is projected to $d=256$, and two auxiliary linear heads classify each modality separately:
+\begin{align}
+  p^{\mathrm{img}}&=W_{\mathrm{img}}h^{\mathrm{img}},\quad p^{\mathrm{txt}}=W_{\mathrm{txt}}h^{\mathrm{txt}}\in\mathbb{R}^{256},\qquad
+  a^{\mathrm{img}}=A_{\mathrm{img}}h^{\mathrm{img}},\quad a^{\mathrm{txt}}=A_{\mathrm{txt}}h^{\mathrm{txt}}\in\mathbb{R}^{12},\\
+  c^{\mathrm{img}}&=\max_k\operatorname{softmax}(a^{\mathrm{img}})_k,\quad c^{\mathrm{txt}}=\max_k\operatorname{softmax}(a^{\mathrm{txt}})_k\quad(\text{gradient stopped}),\\
+  g&=\sigma\!\Big(\mathrm{MLP}\big([p^{\mathrm{img}};p^{\mathrm{txt}};c^{\mathrm{img}};c^{\mathrm{txt}}]\big)\Big)\in(0,1)^{256},\qquad
+  h=g\odot p^{\mathrm{img}}+(1-g)\odot p^{\mathrm{txt}},\\
+  z&=W_o\,\mathrm{Dropout}_{0.2}\big(\mathrm{GELU}(h)\big)+b_o .
+\end{align}
+The gate MLP is \texttt{Linear(514, 64)}--\texttt{GELU}--\texttt{Linear(64, 256)} for the selected ``vector'' gate. The ``scalar'' variant outputs one value per item. $g$ is the weight on the image. The two projections together have as many weights as $W_1$ in simple fusion. In the \textbf{fixed-gate} control, the MLP is removed and $g=0.5$, while the projections and auxiliary heads stay. This separates the effect of learning $g$ from the effect of the auxiliary heads and the separate projections. The design follows the gated multimodal unit idea of Arevalo et al.~\cite{gmu}. The confidence inputs and auxiliary losses are the group's additions and were not in the proposal (Section~\ref{sec:a3-deviations}).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[node distance=4mm and 5mm,
+      b/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, inner sep=2.5pt, minimum height=7mm},
+      arr/.style={-{Stealth[length=1.6mm]}}]
+    \node[b, fill=blue!6] (img) {image\\$B\times3\times224\times224$};
+    \node[b, fill=blue!6, right=of img] (res) {ResNet-50\\(layer4 trainable)};
+    \node[b, right=of res] (hi) {$h^{\mathrm{img}}$\\$B\times2048$};
+    \node[b, fill=orange!10, below=8mm of img] (txt) {title tokens\\$B\times L$, mask $B\times L$};
+    \node[b, fill=orange!10, right=of txt] (bert) {DistilBERT\\(2 last blocks trainable)};
+    \node[b, right=of bert] (ht) {$h^{\mathrm{txt}}$\\$B\times768$};
+    \node[b, right=10mm of $(hi)!0.5!(ht)$] (cat) {concat\\$B\times2816$};
+    \node[b, right=of cat] (mlp) {Linear 256, GELU,\\Dropout 0.2};
+    \node[b, right=of mlp] (z) {logits\\$B\times12$};
+    \draw[arr] (img) -- (res); \draw[arr] (res) -- (hi);
+    \draw[arr] (txt) -- (bert); \draw[arr] (bert) -- (ht);
+    \draw[arr] (hi) -- (cat); \draw[arr] (ht) -- (cat);
+    \draw[arr] (cat) -- (mlp); \draw[arr] (mlp) -- (z);
+  \end{tikzpicture}}
+  \caption{Tensor shapes in simple fusion. Image-only and text-only use one branch with a linear head. Gated fusion replaces the concatenation block with the two 256-dimensional projections, the gate, and the auxiliary heads.}
+  \label{fig:a3-fusion-shapes}
+\end{figure}
+
+\subsection{Fusion Stage, Losses, Missing Modality, and Pretraining}
+
+Table~\ref{tab:a3-method-content} summarises the method content that the handbook requires for Assignment 3.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \caption{Method content required by the handbook (Section 29.2), as implemented.}
+  \label{tab:a3-method-content}
+  \begin{tabularx}{\linewidth}{@{}p{0.24\linewidth}Y@{}}
+    \toprule
+    Item & Implementation \\
+    \midrule
+    Encoders & ResNet-50 (\texttt{IMAGENET1K\_V2}) for the image, and DistilBERT base uncased for the title. \\
+    Representations & Global-average-pooled 2048-d image vector, and attention-masked mean of the last hidden states (768-d) for the title. \\
+    Data alignment & Both modalities come from the same listing record, keyed by \texttt{item\_id} and \texttt{main\_image\_id}, and are verified against the source archive (Section~\ref{sec:data-preparation}). \\
+    Fusion stage & Intermediate (feature-level). The pooled embeddings are combined before a shared classification head, with no decision-level averaging of separate predictions. \\
+    Fusion operation & Simple fusion: concatenation, then MLP. Gated: per-dimension convex combination $g\odot p^{\mathrm{img}}+(1-g)\odot p^{\mathrm{txt}}$ of 256-d projections, with $g$ learned (or fixed to 0.5). \\
+    Per-modality and overall loss & Simple fusion: one cross-entropy on the fused logits, with no per-modality loss. Gated and fixed-gate fusion: per-modality cross-entropy on the image and text auxiliary heads, weighted by $\lambda=0.3$, plus the fused cross-entropy (Section~\ref{sec:loss-and-optimization}). \\
+    Training procedure & Two head-only epochs, then \texttt{layer4} and DistilBERT blocks 5--6 are unfrozen. AdamW with two learning rates, per-batch cosine schedule, early stopping on validation macro-F1 (Section~\ref{sec:training-and-evaluation}). \\
+    Missing-modality handling & Not applicable in training or testing, since every pair has both modalities. The inference-time masking ablation (Section~\ref{sec:a3-ablation}) measures dependence on each modality but is not a missing-modality method. \\
+    Pretraining and fine-tuning & Both encoders start from public pretrained weights (ImageNet-1K, and English Wikipedia and BookCorpus distillation for DistilBERT~\cite{distilbert}). They are partly fine-tuned on ABO. No additional pretraining was run. \\
+    Ablation & Learned vs.\ fixed gate (trained), and masking one modality at inference (Section~\ref{sec:a3-ablation}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Own Code and Library Components}
+
+\textbf{From libraries.} PyTorch provides the layers, \texttt{CrossEntropyLoss}, AdamW, \texttt{DataLoader}, and AMP (\texttt{autocast}, \texttt{GradScaler}). Torchvision provides the ResNet-50 architecture and weights and the \texttt{RandomHorizontalFlip}, \texttt{RandomAffine}, \texttt{ToTensor}, and \texttt{Normalize} transforms. Hugging Face \texttt{transformers} provides the DistilBERT model, its tokenizer, and the cosine schedule function \file{get_cosine_schedule_with_warmup}. Pillow decodes the images and resizes them inside the letterbox, and NumPy, pandas, and matplotlib are used in the analysis.
+
+\textbf{Written by the group} (\file{scripts/}, \file{src/a3/}). This covers the ABO download and the cleaning, deduplication, and grouping pipeline, including the pHash (a NumPy DCT) and the union-find grouping. It also covers the class-aware grouped split, the \texttt{Letterbox} transform, \texttt{ABODataset}, \texttt{TextCollator}, the masked mean pooling, and all classification heads (linear, concatenation MLP, gated and fixed-gate fusion with auxiliary heads). The staged freezing and parameter groups, the training and evaluation loops with checkpoint selection and early stopping, the metric code (checked against scikit-learn), the masking ablation, and all analysis scripts are also the group's own code.
+
+\subsection{Strengths and Limitations of Each Model}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \caption{Strengths and limitations of the compared models on this task, as observed in this report.}
+  \label{tab:a3-strengths}
+  \begin{tabularx}{\linewidth}{@{}p{0.16\linewidth}YY@{}}
+    \toprule
+    Model & Strengths & Limitations \\
+    \midrule
+    Image-only & No dependence on title quality. Strong when the product shape is distinctive (BOOT, TABLE, HANDBAG). & Cannot tell catalog conventions apart (SANDAL vs.\ SHOES, CHAIR vs.\ SOFA). Slower end-to-end than text-only (2.67 vs.\ 0.48\,ms per item), because images must be decoded. \\
+    Text-only & Cheapest model (0.48\,ms per item end-to-end) and the strongest single modality here. Uses explicit category words. & Fails when the title names another class or no class (Section~\ref{sec:a3-hypothesis-checks}, H2). Sensitive to brand-heavy titles. \\
+    Simple fusion & Best mean macro-F1. Recovers most items where exactly one modality is right. & Can override a confident correct modality. About 3.8 times the training time of text-only. \\
+    Gated fusion & Exposes an interpretable image weight $g$ per item. & The learned $g$ varies little between items and gives no gain over a fixed blend. Adds a tuned hyperparameter ($\lambda$). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Parameter Counts}
+
+Table~\ref{tab:a3-params} gives the total parameters and the parameters that receive gradients in each training stage. Totals match the \texttt{parameters} field saved in each run's \file{run_config.json} or \file{training_summary.json}. The trainable counts were measured by \file{scripts/a3_report_compute.py}, which rebuilds each model and applies the freezing calls of the training scripts.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \caption{Total and trainable parameters. Source: \file{results/a3/report/compute.json}.}
+  \label{tab:a3-params}
+  % src: results/a3/report/compute.json rows[*].total_params, trainable_params_epochs_1_2, trainable_params_epoch_3_on, modules
+  \begin{tabularx}{\linewidth}{@{}lrrrY@{}}
+    \toprule
+    Model & Total & Trainable, ep.\ 1--2 & Trainable, ep.\ $\ge3$ & Updated modules from epoch 3 \\
+    \midrule
+    Image-only & 23,532,620 & 24,588 & 14,989,324 & head, \texttt{layer4} \\
+    Text-only & 66,372,108 & 9,228 & 14,184,972 & head, DistilBERT blocks 5--6 \\
+    Simple fusion & 90,595,148 & 724,236 & 29,864,716 & head, \texttt{layer4}, blocks 5--6 \\
+    Fixed gate & 90,629,220 & 758,308 & 29,898,788 & projections, aux.\ heads, classifier, \texttt{layer4}, blocks 5--6 \\
+    Gated (vector) & 90,678,820 & 807,908 & 29,948,388 & as fixed gate plus gate MLP (49,600) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The encoders dominate the totals: ResNet-50 without its classifier has 23,508,032 parameters, of which 14,964,736 are in \texttt{layer4}, and DistilBERT has 66,362,880, of which 14,175,744 are in the last two blocks. The fusion head adds 0.72\,M parameters, and the gate MLP adds 49,600 more. In the fine-tuning stage, fusion updates about twice as many parameters as either single-modality model.

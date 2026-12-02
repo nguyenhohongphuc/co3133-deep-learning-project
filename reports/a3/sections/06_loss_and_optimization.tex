@@ -1,0 +1,46 @@
+% !TeX root = ../main.tex
+\section{Loss and Optimization}
+\label{sec:loss-and-optimization}
+
+\subsection{Objective}
+
+For a batch of $B$ pairs with labels $y_i$ and logits $z_i$, every model minimises the mean cross-entropy
+\begin{equation}
+  \mathcal{L}_{\mathrm{CE}}=-\frac{1}{B}\sum_{i=1}^{B}\log\frac{\exp z_{i,y_i}}{\sum_{k=0}^{11}\exp z_{i,k}} .
+\end{equation}
+Gated and fixed-gate fusion add the cross-entropy of the two auxiliary heads with weight $\lambda$:
+\begin{equation}
+  \mathcal{L}=\mathcal{L}_{\mathrm{CE}}(z)+\lambda\left[\mathcal{L}_{\mathrm{CE}}(a^{\mathrm{img}})+\mathcal{L}_{\mathrm{CE}}(a^{\mathrm{txt}})\right],\qquad \lambda=0.3 .
+\end{equation}
+The gate receives the auxiliary confidences with the gradient stopped, so the fusion loss cannot change the auxiliary heads through the gate. The reported validation loss for the gated models is $\mathcal{L}_{\mathrm{CE}}(z)$ alone, so that it is comparable to simple fusion. The full objective is logged separately as \texttt{objective} in \file{history.csv}. No class weights or label smoothing are used. % src: src/a3/fusion_engine.py run_epoch; src/a3/models/fusion.py
+
+\subsection{Optimizer and Learning Rates}
+
+All final models use AdamW with weight decay 0.01. Each uses a cosine schedule stepped per batch over $15\times266=3{,}990$ steps, with no warm-up ($\lceil 8{,}501/32\rceil=266$ batches per training epoch; the last batch is partial). % src: scripts/a3_train_*.py get_cosine_schedule_with_warmup(optimizer, 0, epochs*len(train_loader)); DataLoader drop_last=False
+Gradients are clipped to global norm 1.0. Table~\ref{tab:a3-lr} lists the parameter groups. A frozen parameter has no gradient, so AdamW skips it until it is unfrozen. The schedule still advances during the head-only epochs.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Optimizer parameter groups. Source: \file{configs/a3_image_only_matched.yaml}, \file{configs/a3_text_only.yaml}, \file{configs/a3_fusion.yaml}, \file{configs/a3_fusion_gated.yaml}, and the optimizer construction in the three training scripts.}
+  \label{tab:a3-lr}
+  \begin{tabularx}{\linewidth}{@{}lYrr@{}}
+    \toprule
+    Model & Parameter group & Initial LR & Trainable from \\
+    \midrule
+    Image-only & ResNet-50 backbone (only \texttt{layer4} unfrozen) & $2\times10^{-5}$ & epoch 3 \\
+               & head (\texttt{fc}) & $10^{-3}$ & epoch 1 \\
+    \addlinespace
+    Text-only & DistilBERT blocks 5--6 & $2\times10^{-5}$ & epoch 3 \\
+              & head & $10^{-3}$ & epoch 1 \\
+    \addlinespace
+    Fusion (all three) & ResNet-50 (only \texttt{layer4} unfrozen) & $2\times10^{-5}$ & epoch 3 \\
+                       & DistilBERT (only blocks 5--6 unfrozen) & $2\times10^{-5}$ & epoch 3 \\
+                       & fusion head (and projections, auxiliary heads, gate) & $10^{-3}$ & epoch 1 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Regularization and Numerical Precision}
+
+Regularization comes from weight decay, head dropout (0.2 for image-only and fusion, 0.1 for text-only), the image augmentation of Section~\ref{sec:data-preparation}, the partial freezing of both encoders, and early stopping. Image-only and fusion train with float16 autocast and a gradient scaler on CUDA. If the scaler detects an overflow it skips the optimizer step, and the scheduler step is then skipped as well. Text-only trains in float32 without autocast.
